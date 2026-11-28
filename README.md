@@ -12,6 +12,7 @@ The goal is simple: make deliberate engineering practice feel as focused and rew
 - **Four practice modes** — Chapter, Daily Bug Hunt, Puzzle Rush, and FSRS Review.
 - **Adaptive progression** — per-answer Elo, simplified FSRS scheduling, XP, streaks, and regenerating hearts.
 - **Community cartridges** — install or update courses from a public `index.json` URL.
+- **Visible provenance** — pack, chapter, and exercise credits can include authors, source links, and licenses, surfaced in the Library, lessons, feedback, and Repos.
 - **Local-first data** — installed chapters, progress, attempts, settings, and daily state live in IndexedDB.
 - **Portable backups** — export and import your complete Vyuha data as JSON.
 - **Four dark themes** — Midnight, Ember, Abyss, and Orchid, persisted across the app.
@@ -194,9 +195,11 @@ A **course pack** is a static folder containing:
 
 A chapter must contain:
 
-- `meta` — identity, category, difficulty, duration, and tags;
+- `meta` — identity, category, difficulty, duration, tags, and optional chapter attribution;
 - `lesson` — objective and teaching concepts;
-- `exercises` — 1–100 validated exercises.
+- `exercises` — 1–100 validated exercises, each with optional item-level attribution.
+
+Packs may include `authors`, `license`, `repository`, `source_url`, and `adapted_from`. These credits are shown in the Library, lesson header, exercise feedback, and Repos screen. Existing packs without provenance remain valid.
 
 Vyuha ships with three packs:
 
@@ -431,6 +434,7 @@ Give another coding agent [COURSE_AUTHOR_PROMPT.md](COURSE_AUTHOR_PROMPT.md), re
 - allowed languages;
 - validation limits;
 - diagnostic explanation and plausible-distractor rules;
+- attribution, source-license, and remixing rules;
 - CLI quality-linting instructions;
 - static hosting instructions.
 
@@ -442,6 +446,8 @@ Important rules:
 
 - every chapter needs a lesson before exercises;
 - every exercise needs a clear explanation;
+- preserve original authors and licenses when adapting or remixing a pack;
+- source links must use HTTPS and are displayed as credits, never fetched automatically;
 - unknown JSON fields are rejected;
 - correct answer indexes must be valid;
 - plugin content is text and data, never executable behavior.

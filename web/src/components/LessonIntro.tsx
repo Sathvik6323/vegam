@@ -1,11 +1,41 @@
 'use client';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowRight, BookOpen, ExternalLink } from 'lucide-react';
 
-export default function LessonIntro({ lesson, onStart }: { lesson: any; onStart: () => void }) {
+type Attribution = { title?: string; authors?: string[]; source_url?: string; license?: string };
+type PackProv = { author?: string; license?: string; source_url?: string; repository?: string };
+
+function httpsUrl(u: unknown): string | null {
+  if (typeof u !== 'string') return null;
+  try { return new URL(u).protocol === 'https:' ? u : null; } catch { return null; }
+}
+function hostOf(u: string): string { try { return new URL(u).hostname; } catch { return u; } }
+function authorsText(authors: unknown, fallback?: unknown): string {
+  if (Array.isArray(authors)) {
+    const a = authors.filter((x) => typeof x === 'string' && x.trim());
+    if (a.length) return a.join(', ');
+  }
+  return typeof fallback === 'string' ? fallback : '';
+}
+
+export default function LessonIntro({ lesson, onStart, attribution, pack }: {
+  lesson: any;
+  onStart: () => void;
+  attribution?: Attribution | null;
+  pack?: PackProv | null;
+}) {
   const reduce = useReducedMotion();
   if (!lesson) return null;
   const concepts: any[] = lesson.concepts || [];
+
+  // Prefer chapter-level attribution; otherwise inherit the pack author/license.
+  const hasChapter = attribution && (attribution.title || (attribution.authors && attribution.authors.length) || attribution.source_url || attribution.license);
+  const credit = hasChapter
+    ? { title: attribution!.title, author: authorsText(attribution!.authors), src: httpsUrl(attribution!.source_url), license: attribution!.license }
+    : pack
+      ? { title: undefined as string | undefined, author: pack.author || '', src: httpsUrl(pack.source_url) || httpsUrl(pack.repository), license: pack.license }
+      : null;
+  const showCredit = credit && (credit.title || credit.author || credit.src || credit.license);
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
@@ -20,6 +50,22 @@ export default function LessonIntro({ lesson, onStart }: { lesson: any; onStart:
         </div>
         <h1 className="display mt-3 text-2xl font-bold leading-tight text-fg sm:text-3xl">{lesson.title}</h1>
         <p className="mt-3 leading-relaxed text-muted">{lesson.objective}</p>
+
+        {showCredit && (
+          <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line bg-surface/50 px-3 py-2 text-xs text-faint">
+            <span className="eyebrow text-[0.6rem]">Source</span>
+            {credit!.title && <span className="text-muted">{credit!.title}</span>}
+            {credit!.author && <span className="text-muted">{credit!.author}</span>}
+            {credit!.license && (
+              <span className="rounded border border-line bg-ink2 px-1.5 py-0.5 text-[0.6rem] font-medium uppercase tracking-wide text-muted">{credit!.license}</span>
+            )}
+            {credit!.src && (
+              <a href={credit!.src} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-azure underline-offset-2 hover:underline">
+                {hostOf(credit!.src)}<ExternalLink className="h-3 w-3" aria-hidden />
+              </a>
+            )}
+          </div>
+        )}
 
         <div className="mt-5 flex items-center gap-2 text-xs text-faint">
           <span className="rounded-full border border-line bg-surface/60 px-2.5 py-1">

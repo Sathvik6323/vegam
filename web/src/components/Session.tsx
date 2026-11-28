@@ -5,12 +5,12 @@ import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   Heart, Zap, Swords, RotateCcw, BookOpen, ArrowRight, CircleCheck, CircleX,
   Copy, Check, House, Volume2, VolumeX, Eye, EyeOff, Skull, Timer,
-  Target, Clock, Trophy, Crosshair,
+  Target, Clock, Trophy, Crosshair, ExternalLink,
 } from 'lucide-react';
 import ExercisePlayer from '../components/exercises/ExercisePlayer';
 import LessonIntro from '../components/LessonIntro';
 import SessionBar from './SessionBar';
-import { listChapters, getChapter, saveCard, getCard, cardKey, logAttempt, getSetting, setSetting } from '../lib/db';
+import { listChapters, listRepos, getChapter, saveCard, getCard, cardKey, logAttempt, getSetting, setSetting } from '../lib/db';
 import { getWasm } from '../lib/wasm';
 import { updateStreak, todayStr } from '../lib/streak';
 import { refreshHearts, deductHeart } from '../lib/hearts';
@@ -35,6 +35,24 @@ function isDue(card: any, nowDays: number): boolean {
   const fsrs = card.fsrs;
   if (!fsrs || fsrs.state === 0) return true;
   return nowDays >= (fsrs.last_review || 0) + (fsrs.scheduled_days || 0);
+}
+
+/* --- Provenance / attribution (optional fields; read via structural casts) --- */
+type Attribution = { title?: string; authors?: string[]; source_url?: string; license?: string };
+type RepoProv = { authors?: string[]; license?: string; repository?: string; source_url?: string };
+type PackProv = { author?: string; license?: string; source_url?: string; repository?: string };
+
+function httpsUrl(u: unknown): string | null {
+  if (typeof u !== 'string') return null;
+  try { return new URL(u).protocol === 'https:' ? u : null; } catch { return null; }
+}
+function hostOf(u: string): string { try { return new URL(u).hostname; } catch { return u; } }
+function authorsText(authors: unknown, fallback?: unknown): string {
+  if (Array.isArray(authors)) {
+    const a = authors.filter((x) => typeof x === 'string' && x.trim());
+    if (a.length) return a.join(', ');
+  }
+  return typeof fallback === 'string' ? fallback : '';
 }
 
 const MODE_META: Record<string, { label: string; icon: any; tone: string }> = {
@@ -67,6 +85,8 @@ export default function Session() {
   const [feedback, setFeedback] = useState<{ isCorrect: boolean; xp: number; explanation: string } | null>(null);
   const [muted, setMutedState] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [chapterAttribution, setChapterAttribution] = useState<Attribution | null>(null);
+  const [packProv, setPackProv] = useState<PackProv | null>(null);
 
   const startedAt = useRef(Date.now());
   const modifiersRef = useRef(modifiers);
@@ -89,6 +109,7 @@ export default function Session() {
         if (mods) setModifiers(mods);
 
         const allChapters = await listChapters();
+        const allRepos = await listRepos();
         const allExs: any[] = [];
         for (const ch of allChapters) {
           const parsed = parseChapter(ch.json);
@@ -105,6 +126,12 @@ export default function Session() {
           const parsed = parseChapter(ch.json);
           q = parsed.exercises.map((ex: any) => ({ repo_id: ch.repo_id, chapter_id: ch.chapter_id, exercise: ex, chapter: ch }));
           loadedLesson = parsed.lesson || null;
+          setChapterAttribution((parsed.meta?.attribution as Attribution) || null);
+          const repo = allRepos.find((r) => r.repo_id === ch.repo_id);
+          if (repo) {
+            const rp = repo as RepoProv;
+            setPackProv({ author: authorsText(rp.authors, repo.author), license: rp.license, source_url: rp.source_url, repository: rp.repository });
+          }
         } else if (mode === 'rush') {
           q = [...allExs].sort((a, b) => a.exercise.elo - b.exercise.elo);
         } else if (mode === 'daily') {
@@ -287,7 +314,7 @@ export default function Session() {
 
   /* ----------------------------------------------------------------- lesson */
   if (phase === 'lesson') {
-    return <SessionBar><LessonIntro lesson={lesson} onStart={() => { setPhase('playing'); startedAt.current = Date.now(); }} /></SessionBar>;
+    return <SessionBar><LessonIntro lesson={lesson} attribution={chapterAttribution} pack={packProv} onStart={() => { setPhase('playing'); startedAt.current = Date.now(); }} /></SessionBar>;
   }
 
   /* ---------------------------------------------------------------- summary */
@@ -413,6 +440,10 @@ export default function Session() {
   }
 
   const ex = current.exercise;
+  const exAttribution = (ex?.attribution || null) as Attribution | null;
+  const exAuthor = exAttribution ? authorsText(exAttribution.authors) : '';
+  const exSrc = exAttribution ? httpsUrl(exAttribution.source_url) : null;
+  const showExCredit = !!(exAttribution && (exAttribution.title || exAuthor || exSrc || exAttribution.license));
   const timeLimit = modifiers.turboClock ? Math.round((ex.time_limit_sec || 0) * 0.6) : (ex.time_limit_sec || null);
   const meta = MODE_META[mode] || MODE_META.chapter;
   const ModeIcon = meta.icon;
@@ -507,6 +538,20 @@ export default function Session() {
                     {feedback.xp > 0 && <span className="rounded-full bg-gold/15 px-2 py-0.5 text-xs font-semibold text-gold">+{feedback.xp} XP</span>}
                   </div>
                   {feedback.explanation && <p className="mt-1 text-sm leading-relaxed text-muted">{feedback.explanation}</p>}
+                  {showExCredit && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.7rem] text-faint">
+                      {exAttribution!.title && <span className="text-muted">{exAttribution!.title}</span>}
+                      {exAuthor && <span>by {exAuthor}</span>}
+                      {exAttribution!.license && (
+                        <span className="rounded border border-line bg-ink2 px-1.5 py-0.5 text-[0.6rem] uppercase tracking-wide text-muted">{exAttribution!.license}</span>
+                      )}
+                      {exSrc && (
+                        <a href={exSrc} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-azure underline-offset-2 hover:underline">
+                          {hostOf(exSrc)}<ExternalLink className="h-3 w-3" aria-hidden />
+                        </a>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <motion.button whileTap={reduce ? undefined : { scale: 0.96 }} onClick={continueNext} className="btn btn-primary shrink-0 px-4 py-2 text-sm">
                   Continue <ArrowRight className="h-4 w-4" aria-hidden />

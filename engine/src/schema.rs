@@ -51,6 +51,70 @@ fn check_lang(lang: &str) -> Result<(), String> {
     Ok(())
 }
 
+// ---------- Attribution ----------
+
+pub const MAX_ATTRIBUTION_TITLE: usize = 200;
+pub const MAX_ATTRIBUTION_AUTHORS: usize = 20;
+pub const MAX_ATTRIBUTION_AUTHOR_LEN: usize = 100;
+pub const MAX_ATTRIBUTION_URL: usize = 500;
+pub const MAX_ATTRIBUTION_LICENSE: usize = 100;
+pub const MAX_ADAPTED_FROM: usize = 20;
+
+fn check_https_url(s: &str, field: &str, max: usize) -> Result<(), String> {
+    check_str(s, field, max)?;
+    if !s.trim().starts_with("https://") {
+        return Err(format!("{} must start with https://", field));
+    }
+    Ok(())
+}
+
+fn check_authors(authors: &[String], field: &str) -> Result<(), String> {
+    if authors.len() > MAX_ATTRIBUTION_AUTHORS {
+        return Err(format!(
+            "{} exceeds {} entries",
+            field, MAX_ATTRIBUTION_AUTHORS
+        ));
+    }
+    for a in authors {
+        check_str(a, field, MAX_ATTRIBUTION_AUTHOR_LEN)?;
+    }
+    Ok(())
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Attribution {
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub authors: Vec<String>,
+    #[serde(default)]
+    pub source_url: Option<String>,
+    #[serde(default)]
+    pub license: Option<String>,
+}
+
+impl Attribution {
+    pub fn validate(&self) -> Result<(), String> {
+        if let Some(title) = &self.title {
+            if title.chars().count() > MAX_ATTRIBUTION_TITLE {
+                return Err(format!(
+                    "attribution title exceeds {} chars",
+                    MAX_ATTRIBUTION_TITLE
+                ));
+            }
+        }
+        check_authors(&self.authors, "attribution author")?;
+        if let Some(url) = &self.source_url {
+            check_https_url(url, "attribution source_url", MAX_ATTRIBUTION_URL)?;
+        }
+        if let Some(license) = &self.license {
+            check_str(license, "attribution license", MAX_ATTRIBUTION_LICENSE)?;
+        }
+        Ok(())
+    }
+}
+
 // ---------- Repository manifest ----------
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -76,12 +140,42 @@ pub struct RepoManifest {
     pub version: String,
     pub description: String,
     pub chapters: Vec<ChapterRef>,
+    #[serde(default)]
+    pub authors: Vec<String>,
+    #[serde(default)]
+    pub license: Option<String>,
+    #[serde(default)]
+    pub repository: Option<String>,
+    #[serde(default)]
+    pub source_url: Option<String>,
+    #[serde(default)]
+    pub adapted_from: Vec<Attribution>,
 }
 
 impl RepoManifest {
     pub fn validate(&self) -> Result<(), String> {
         check_str(&self.repo_id, "repo_id", MAX_REPO_ID)?;
         check_str(&self.name, "name", 200)?;
+        check_authors(&self.authors, "manifest author")?;
+        if let Some(license) = &self.license {
+            check_str(license, "manifest license", MAX_ATTRIBUTION_LICENSE)?;
+        }
+        if let Some(repo) = &self.repository {
+            check_https_url(repo, "manifest repository", MAX_ATTRIBUTION_URL)?;
+        }
+        if let Some(url) = &self.source_url {
+            check_https_url(url, "manifest source_url", MAX_ATTRIBUTION_URL)?;
+        }
+        if self.adapted_from.len() > MAX_ADAPTED_FROM {
+            return Err(format!(
+                "too many adapted_from entries (max {})",
+                MAX_ADAPTED_FROM
+            ));
+        }
+        for (i, a) in self.adapted_from.iter().enumerate() {
+            a.validate()
+                .map_err(|err| format!("adapted_from[{}]: {}", i, err))?;
+        }
         if self.chapters.is_empty() {
             return Err("manifest must contain at least one chapter".into());
         }
@@ -115,6 +209,8 @@ pub struct ChapterMeta {
     pub tags: Vec<String>,
     #[serde(default)]
     pub concept_tag: Option<String>,
+    #[serde(default)]
+    pub attribution: Option<Attribution>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -146,6 +242,10 @@ impl Chapter {
     pub fn validate(&self) -> Result<(), String> {
         check_str(&self.meta.id, "chapter meta.id", 128)?;
         check_str(&self.meta.title, "chapter title", 200)?;
+        if let Some(attr) = &self.meta.attribution {
+            attr.validate()
+                .map_err(|err| format!("chapter meta.attribution: {}", err))?;
+        }
         check_str(&self.lesson.title, "lesson title", 200)?;
         check_str(&self.lesson.objective, "lesson objective", MAX_PROMPT)?;
         if self.lesson.concepts.is_empty() || self.lesson.concepts.len() > 10 {
@@ -266,6 +366,8 @@ pub struct ParsonsOrder {
     pub tags: Vec<String>,
     #[serde(default)]
     pub concept_tag: Option<String>,
+    #[serde(default)]
+    pub attribution: Option<Attribution>,
 }
 impl ParsonsOrder {
     pub fn validate(&self) -> Result<(), String> {
@@ -288,6 +390,9 @@ impl ParsonsOrder {
         if self.tags.len() > MAX_ARRAY_ITEMS {
             return Err("too many tags".into());
         }
+        if let Some(attr) = &self.attribution {
+            attr.validate()?;
+        }
         Ok(())
     }
 }
@@ -307,6 +412,8 @@ pub struct SpotTheBug {
     pub tags: Vec<String>,
     #[serde(default)]
     pub concept_tag: Option<String>,
+    #[serde(default)]
+    pub attribution: Option<Attribution>,
 }
 impl SpotTheBug {
     pub fn validate(&self) -> Result<(), String> {
@@ -320,6 +427,9 @@ impl SpotTheBug {
         check_str(&self.explanation, "explanation", MAX_EXPLANATION)?;
         if self.tags.len() > MAX_ARRAY_ITEMS {
             return Err("too many tags".into());
+        }
+        if let Some(attr) = &self.attribution {
+            attr.validate()?;
         }
         Ok(())
     }
@@ -342,6 +452,8 @@ pub struct OutputBlitz {
     pub tags: Vec<String>,
     #[serde(default)]
     pub concept_tag: Option<String>,
+    #[serde(default)]
+    pub attribution: Option<Attribution>,
 }
 fn default_blitz_time() -> u32 {
     20
@@ -367,6 +479,9 @@ impl OutputBlitz {
         if self.tags.len() > MAX_ARRAY_ITEMS {
             return Err("too many tags".into());
         }
+        if let Some(attr) = &self.attribution {
+            attr.validate()?;
+        }
         Ok(())
     }
 }
@@ -388,6 +503,8 @@ pub struct FillBlank {
     pub tags: Vec<String>,
     #[serde(default)]
     pub concept_tag: Option<String>,
+    #[serde(default)]
+    pub attribution: Option<Attribution>,
 }
 impl FillBlank {
     pub fn validate(&self) -> Result<(), String> {
@@ -410,6 +527,9 @@ impl FillBlank {
         check_str(&self.explanation, "explanation", MAX_EXPLANATION)?;
         if self.tags.len() > MAX_ARRAY_ITEMS {
             return Err("too many tags".into());
+        }
+        if let Some(attr) = &self.attribution {
+            attr.validate()?;
         }
         Ok(())
     }
@@ -436,6 +556,8 @@ pub struct ArchitectureTradeoff {
     pub tags: Vec<String>,
     #[serde(default)]
     pub concept_tag: Option<String>,
+    #[serde(default)]
+    pub attribution: Option<Attribution>,
 }
 impl ArchitectureTradeoff {
     pub fn validate(&self) -> Result<(), String> {
@@ -460,6 +582,9 @@ impl ArchitectureTradeoff {
         check_str(&self.explanation, "explanation", MAX_EXPLANATION)?;
         if self.tags.len() > MAX_ARRAY_ITEMS {
             return Err("too many tags".into());
+        }
+        if let Some(attr) = &self.attribution {
+            attr.validate()?;
         }
         Ok(())
     }
@@ -491,5 +616,176 @@ mod tests {
         );
         let ch: Chapter = serde_json::from_str(&json).unwrap();
         assert!(ch.validate().is_ok());
+    }
+
+    // ---------- Attribution tests ----------
+
+    const LEGACY_MANIFEST: &str = r#"{
+        "repo_id":"demo","name":"Demo","author":"Ada","version":"1.0.0",
+        "description":"Legacy pack",
+        "chapters":[{"id":"c1","title":"Chapter 1","category":"Basics",
+            "difficulty":"Beginner","estimated_minutes":10,"version":"1.0.0",
+            "path":"c1.json"}]
+    }"#;
+
+    fn chapter_json(meta_extra: &str, exercise_extra: &str) -> String {
+        format!(
+            r#"{{"meta":{{"id":"c","title":"C","category":"X","difficulty":"Beginner","estimated_minutes":5{}}},"lesson":{{"title":"Learn","objective":"Understand","concepts":[{{"title":"T","body":"B"}}]}},"exercises":[{}]}}"#,
+            meta_extra, exercise_extra
+        )
+    }
+
+    fn exercise_json(extra: &str) -> String {
+        format!(
+            r#"{{"id":"o1","pattern":"output_blitz","prompt":"Output?","language":"python","code":"print(1)","options":["1","2"],"correct_index":0,"time_limit_sec":20,"elo":1000,"explanation":"1"{}}}"#,
+            extra
+        )
+    }
+
+    #[test]
+    fn legacy_manifest_without_attribution_validates() {
+        let m: RepoManifest = serde_json::from_str(LEGACY_MANIFEST).unwrap();
+        assert!(m.validate().is_ok());
+        assert!(m.authors.is_empty());
+        assert!(m.license.is_none());
+        assert!(m.repository.is_none());
+        assert!(m.source_url.is_none());
+        assert!(m.adapted_from.is_empty());
+    }
+
+    #[test]
+    fn legacy_chapter_without_attribution_validates() {
+        let ch: Chapter = serde_json::from_str(&chapter_json("", EX)).unwrap();
+        assert!(ch.meta.attribution.is_none());
+        assert!(ch.validate().is_ok());
+    }
+
+    #[test]
+    fn manifest_with_full_attribution_validates() {
+        let json = r#"{
+            "repo_id":"demo","name":"Demo","author":"Ada","version":"1.0.0",
+            "description":"Adapted pack",
+            "authors":["Ada Lovelace","Grace Hopper"],
+            "license":"CC-BY-SA-4.0",
+            "repository":"https://github.com/example/demo",
+            "source_url":"https://example.com/source",
+            "adapted_from":[{"title":"Original","authors":["Someone"],
+                "source_url":"https://example.com/original","license":"MIT"}],
+            "chapters":[{"id":"c1","title":"Chapter 1","category":"Basics",
+                "difficulty":"Beginner","estimated_minutes":10,"version":"1.0.0",
+                "path":"c1.json"}]
+        }"#;
+        let m: RepoManifest = serde_json::from_str(json).unwrap();
+        assert_eq!(m.authors.len(), 2);
+        assert_eq!(m.adapted_from.len(), 1);
+        assert!(m.validate().is_ok());
+    }
+
+    #[test]
+    fn chapter_and_exercise_attribution_validates() {
+        let meta_extra = r#",
+            "attribution":{"title":"Chapter source","authors":["Ada"],
+                "source_url":"https://example.com/chapter","license":"CC-BY-4.0"}"#;
+        let ex = exercise_json(
+            r#",
+            "attribution":{"title":"Exercise source","authors":["Grace"],
+                "source_url":"https://example.com/ex","license":"MIT"}"#,
+        );
+        let ch: Chapter = serde_json::from_str(&chapter_json(meta_extra, &ex)).unwrap();
+        assert!(ch.meta.attribution.is_some());
+        assert!(ch.validate().is_ok());
+
+        let ex_json = exercise_json(
+            r#",
+            "attribution":{"title":"Exercise source","authors":["Grace"],
+                "source_url":"https://example.com/ex","license":"MIT"}"#,
+        );
+        let exercise: Exercise = serde_json::from_str(&ex_json).unwrap();
+        assert!(exercise.validate().is_ok());
+    }
+
+    #[test]
+    fn empty_attribution_object_is_structurally_allowed() {
+        let ch: Chapter = serde_json::from_str(&chapter_json(r#","attribution":{}"#, EX)).unwrap();
+        assert_eq!(
+            ch.meta.attribution,
+            Some(Attribution {
+                title: None,
+                authors: Vec::new(),
+                source_url: None,
+                license: None,
+            })
+        );
+        assert!(ch.validate().is_ok());
+    }
+
+    #[test]
+    fn attribution_rejects_non_https_url() {
+        let ex = exercise_json(r#","attribution":{"source_url":"http://example.com/x"}"#);
+        let exercise: Exercise = serde_json::from_str(&ex).unwrap();
+        let err = exercise.validate().unwrap_err();
+        assert!(err.contains("https://"), "unexpected error: {}", err);
+    }
+
+    #[test]
+    fn attribution_rejects_too_many_authors() {
+        let authors: Vec<String> = (0..21).map(|i| format!("\"author{}\"", i)).collect();
+        let ex = exercise_json(&format!(
+            r#","attribution":{{"authors":[{}]}}"#,
+            authors.join(",")
+        ));
+        let exercise: Exercise = serde_json::from_str(&ex).unwrap();
+        let err = exercise.validate().unwrap_err();
+        assert!(err.contains("exceeds"), "unexpected error: {}", err);
+    }
+
+    #[test]
+    fn attribution_rejects_unknown_field() {
+        let ex = exercise_json(r#","attribution":{"unexpected":"x"}"#);
+        let result: Result<Exercise, _> = serde_json::from_str(&ex);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn manifest_rejects_bad_attribution_url() {
+        let json = r#"{
+            "repo_id":"demo","name":"Demo","author":"Ada","version":"1.0.0",
+            "description":"Adapted pack",
+            "source_url":"http://insecure.example.com",
+            "chapters":[{"id":"c1","title":"Chapter 1","category":"Basics",
+                "difficulty":"Beginner","estimated_minutes":10,"version":"1.0.0",
+                "path":"c1.json"}]
+        }"#;
+        let m: RepoManifest = serde_json::from_str(json).unwrap();
+        assert!(m.validate().is_err());
+    }
+
+    #[test]
+    fn manifest_rejects_too_many_adapted_from() {
+        let entries = vec![r#"{"source_url":"https://example.com/a"}"#; 21].join(",");
+        let json = format!(
+            r#"{{"repo_id":"demo","name":"Demo","author":"Ada","version":"1.0.0",
+            "description":"Adapted pack","adapted_from":[{}],
+            "chapters":[{{"id":"c1","title":"Chapter 1","category":"Basics",
+                "difficulty":"Beginner","estimated_minutes":10,"version":"1.0.0",
+                "path":"c1.json"}}]}}"#,
+            entries
+        );
+        let m: RepoManifest = serde_json::from_str(&json).unwrap();
+        assert!(m.validate().is_err());
+    }
+
+    #[test]
+    fn manifest_rejects_invalid_adapted_from_entry() {
+        let json = r#"{
+            "repo_id":"demo","name":"Demo","author":"Ada","version":"1.0.0",
+            "description":"Adapted pack",
+            "adapted_from":[{"source_url":"ftp://example.com/a"}],
+            "chapters":[{"id":"c1","title":"Chapter 1","category":"Basics",
+                "difficulty":"Beginner","estimated_minutes":10,"version":"1.0.0",
+                "path":"c1.json"}]
+        }"#;
+        let m: RepoManifest = serde_json::from_str(json).unwrap();
+        assert!(m.validate().is_err());
     }
 }

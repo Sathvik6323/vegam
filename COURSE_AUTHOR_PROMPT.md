@@ -60,14 +60,48 @@ AUTHORING RULES
 11. Output valid JSON only inside .json files. Escape newlines as \n. Do not include comments or trailing commas.
 12. Do not use HTML, scripts, URLs as executable behavior, or any form of code execution. Course text and code are displayed as data.
 13. For architecture or stateful topics, use plain-text/ASCII diagrams, transition tables, or structured examples inside lesson content. Do not depend on Mermaid or raw HTML rendering.
+14. Preserve provenance. State the pack license, link original sources, and carry forward original authors when remixing. Append new contributors instead of replacing prior credit.
+15. Cite inspiration rather than copying protected prose. Summarize concepts in your own words and keep code snippets focused on the exercise pattern.
+
+ATTRIBUTION AND PROVENANCE
+Use the existing `author` field for the primary display author. Optional structured credits may be added at pack, chapter, or exercise level:
+
+{
+  "title": "Original RFC, guide, or source",
+  "authors": ["Original Author"],
+  "source_url": "https://example.com/original-source",
+  "license": "MIT"
+}
+
+Rules:
+- `authors`: max 20 entries; each non-empty and max 100 characters
+- `title`: max 200 characters
+- `source_url`: HTTPS only, max 500 characters
+- `license`: max 100 characters
+- unknown attribution fields are rejected
+- when `adapted_from` is used, the pack must state its license
+- when a source URL is credited, include the source license when known
+- chapter/exercise attribution is optional; omit it when the pack-level credit is sufficient
 
 INDEX.JSON SCHEMA
 {
   "repo_id": "my-course-pack",
   "name": "My Course Pack",
   "author": "Author Name",
+  "authors": ["Author Name", "Contributor Name"],
   "version": "1.0.0",
   "description": "A concise description of the course.",
+  "license": "CC-BY-SA-4.0",
+  "repository": "https://github.com/example/course-pack",
+  "source_url": "https://example.com/original-guide",
+  "adapted_from": [
+    {
+      "title": "Original Guide",
+      "authors": ["Original Author"],
+      "source_url": "https://example.com/guide",
+      "license": "MIT"
+    }
+  ],
   "chapters": [
     {
       "id": "chapter-slug-01",
@@ -91,6 +125,10 @@ Manifest bounds:
 - chapter id/title: non-empty, max 128/200 characters
 - chapter path: non-empty relative path
 - tags: max 50 entries per chapter
+- authors: optional, max 20 entries; existing `author` remains the primary display fallback
+- license: optional, max 100 characters
+- repository/source_url: optional HTTPS URLs, max 500 characters
+- adapted_from: optional, max 20 structured attribution entries
 
 CHAPTER JSON SCHEMA
 {
@@ -101,7 +139,13 @@ CHAPTER JSON SCHEMA
     "difficulty": "Beginner | Intermediate | Advanced",
     "estimated_minutes": 8,
     "tags": ["topic", "concept"],
-    "concept_tag": "optional-shared-concept"
+    "concept_tag": "optional-shared-concept",
+    "attribution": {
+      "title": "Optional chapter source",
+      "authors": ["Chapter Contributor"],
+      "source_url": "https://example.com/chapter-source",
+      "license": "CC-BY-4.0"
+    }
   },
   "lesson": {
     "title": "What this chapter teaches",
@@ -137,6 +181,7 @@ COMMON EXERCISE FIELDS
 - explanation: required, non-empty, max 3,000 characters
 - tags: optional, max 50 entries
 - concept_tag: optional string linking related exercises
+- attribution: optional structured credit for an item with a distinct source
 - language: required for all patterns except architecture_tradeoff
 
 Allowed language values:
@@ -263,8 +308,9 @@ Before returning the cartridge:
 11. Check that each core concept has an isomorphic twin when practical, while avoiding exact duplicate snippets.
 12. Check that explanations follow the diagnostic template and that every distractor represents a plausible mistake.
 13. Check for duplicate prompts, snippets, templates, scenarios, and answer options.
-14. If the Vyuha repository is available, run `node scripts/validate-plugins.mjs ./path-to-cartridge --strict` from the repository root and fix every error and warning. Otherwise perform the same checks manually.
-15. Return the folder tree, blueprint summary, linter result, learning outcomes, and exact hosting instructions for index.json.
+14. Verify provenance: pack license is present when adapting sources, original credits are preserved, source URLs are HTTPS, and attributed sources include their license when known.
+15. If the Vyuha repository is available, run `node scripts/validate-plugins.mjs ./path-to-cartridge --strict` from the repository root and fix every error and warning. Otherwise perform the same checks manually.
+16. Return the folder tree, blueprint summary, linter result, learning outcomes, attribution summary, and exact hosting instructions for index.json.
 
 If any course brief detail is missing, ask for it before generating content. Otherwise proceed without further questions.
 ```

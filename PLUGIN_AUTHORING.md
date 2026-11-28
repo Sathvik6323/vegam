@@ -8,8 +8,15 @@ A cartridge repo is a static folder with `index.json` + chapter JSON files.
   "repo_id": "my-pack",
   "name": "My Pack",
   "author": "you",
+  "authors": ["you", "contributor"],
   "version": "1.0.0",
   "description": "...",
+  "license": "CC-BY-SA-4.0",
+  "repository": "https://github.com/you/pack",
+  "source_url": "https://example.com/original-source",
+  "adapted_from": [
+    { "title": "Original source", "authors": ["Original Author"], "source_url": "https://example.com/source", "license": "MIT" }
+  ],
   "chapters": [
     { "id": "ch1", "title": "Ch1", "category": "X", "difficulty": "Beginner", "estimated_minutes": 5, "version": "1.0.0", "path": "./ch1.json", "tags": ["t"] }
   ]
@@ -20,7 +27,7 @@ A cartridge repo is a static folder with `index.json` + chapter JSON files.
 Every chapter MUST teach concepts before asking questions. The Rust validator rejects chapters missing `lesson`.
 ```json
 {
-  "meta": { "id":"ch1", "title":"Chapter 1", "category":"X", "difficulty":"Beginner", "estimated_minutes":5, "tags":[] },
+  "meta": { "id":"ch1", "title":"Chapter 1", "category":"X", "difficulty":"Beginner", "estimated_minutes":5, "tags":[], "attribution": { "title":"Original source", "authors":["Author"], "source_url":"https://example.com/source", "license":"MIT" } },
   "lesson": {
     "title":"Key ideas",
     "objective":"What the learner should understand",
@@ -59,6 +66,21 @@ Use 1–10 concepts per lesson. Keep bodies clear, concrete, and under 2,000 cha
 ```json
 { "id":"a1","pattern":"architecture_tradeoff","scenario":"...","constraints":["100k rps","<10ms"],"options":[{"label":"Redis","detail":"fast"}],"correct_index":0,"time_limit_sec":30,"elo":1200,"explanation":"...","tags":[] }
 ```
+
+## Attribution
+
+Pack-level provenance is optional for legacy compatibility but recommended for every published cartridge:
+
+```json
+{
+  "title": "Original guide or RFC",
+  "authors": ["Original Author"],
+  "source_url": "https://example.com/source",
+  "license": "MIT"
+}
+```
+
+Add this object as `meta.attribution` on a chapter or `attribution` on an exercise only when that item needs distinct credit. Use `adapted_from` on the manifest for multiple upstream sources. Preserve original authors and licenses when remixing, append new contributors, and paraphrase protected prose instead of copying it.
 
 For large courses, start with the two-pass blueprint workflow in [COURSE_AUTHOR_PROMPT.md](COURSE_AUTHOR_PROMPT.md), then run the quality linter from the repository root:
 

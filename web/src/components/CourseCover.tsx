@@ -36,9 +36,10 @@ export interface CourseCoverProps {
   exerciseCount: number;
   progress: number; // 0..100
   due: number;
+  license?: string;
 }
 
-export default function CourseCover({ seedKey, title, category, difficulty, exerciseCount, progress, due }: CourseCoverProps) {
+export default function CourseCover({ seedKey, title, category, difficulty, exerciseCount, progress, due, license }: CourseCoverProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const [c0, c1, c2] = paletteFor(category);
   const monogram = (title.trim()[0] || 'V').toUpperCase();
@@ -136,6 +137,11 @@ export default function CourseCover({ seedKey, title, category, difficulty, exer
 
       {/* bottom scrim + progress */}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/75 to-transparent p-2.5 pt-9">
+        {license && (
+          <span className="mb-1.5 inline-block max-w-full truncate rounded border border-white/10 bg-ink/70 px-1.5 py-0.5 align-middle text-[0.55rem] font-medium uppercase tracking-wide text-muted backdrop-blur-sm">
+            {license}
+          </span>
+        )}
         <div className="h-1 overflow-hidden rounded-full bg-white/10">
           <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(0, Math.min(100, progress))}%` }} />
         </div>

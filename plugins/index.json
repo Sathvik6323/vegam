@@ -2,7 +2,10 @@
   "repo_id": "vyuha-official-core",
   "name": "Vyuha Core Engineering Packs",
   "author": "Vyuha Team",
-  "version": "1.0.0",
+  "authors": ["Vyuha Team"],
+  "license": "CC-BY-SA-4.0",
+  "repository": "https://github.com/Sathvik6323/vegam",
+  "version": "1.0.1",
   "description": "Curated software engineering, system design, and language trap cartridges.",
   "chapters": [
     {

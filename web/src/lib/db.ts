@@ -4,6 +4,13 @@ import { getWasm } from './wasm';
 const DB_NAME = 'vyuha';
 const DB_VERSION = 1;
 
+export interface Attribution {
+  title?: string;
+  authors?: string[];
+  source_url?: string;
+  license?: string;
+}
+
 export interface RepoRecord {
   repo_id: string;
   name: string;
@@ -13,6 +20,12 @@ export interface RepoRecord {
   manifestUrl: string;
   installedAt: number;
   updatedAt: number;
+  // Optional attribution metadata (absent on legacy records)
+  authors?: string[];
+  license?: string;
+  repository?: string;
+  source_url?: string;
+  adapted_from?: Attribution[];
 }
 
 export interface ChapterRecord {
@@ -28,6 +41,8 @@ export interface ChapterRecord {
   json: string; // cached chapter JSON
   installedAt: number;
   updatedAt: number;
+  // Optional attribution metadata parsed from chapter meta (absent on legacy records)
+  attribution?: Attribution;
 }
 
 export interface CardRecord {
@@ -103,6 +118,31 @@ function sanitize(obj: any): any {
   return out;
 }
 
+function pickStrings(val: any): string[] | undefined {
+  if (!Array.isArray(val)) return undefined;
+  const out = val.filter((v): v is string => typeof v === 'string');
+  return out.length > 0 ? out : undefined;
+}
+
+export function normalizeAttribution(raw: any): Attribution | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Attribution = {};
+  if (typeof raw.title === 'string' && raw.title) out.title = raw.title;
+  const authors = pickStrings(raw.authors);
+  if (authors) out.authors = authors;
+  if (typeof raw.source_url === 'string' && raw.source_url) out.source_url = raw.source_url;
+  if (typeof raw.license === 'string' && raw.license) out.license = raw.license;
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+export function normalizeAttributionList(raw: any): Attribution[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const list = raw
+    .map((a) => normalizeAttribution(a))
+    .filter((a): a is Attribution => !!a);
+  return list.length > 0 ? list : undefined;
+}
+
 export function openDb(): Promise<IDBPDatabase> {
   if (dbPromise) return dbPromise;
   dbPromise = openDB(DB_NAME, DB_VERSION, {
@@ -175,6 +215,13 @@ async function installChapter(db: IDBPDatabase, wasm: any, repoId: string, ch: a
   const url = new URL(ch.path, base).toString();
   const text = await safeFetch(url);
   wasm.validate_chapter(text);
+  let attribution: Attribution | undefined;
+  try {
+    const parsed = sanitize(JSON.parse(text));
+    attribution = normalizeAttribution(parsed?.meta?.attribution);
+  } catch {
+    attribution = undefined;
+  }
   const now = Date.now();
   const rec: ChapterRecord = {
     key: `${repoId}:${ch.id}`,
@@ -190,6 +237,7 @@ async function installChapter(db: IDBPDatabase, wasm: any, repoId: string, ch: a
     installedAt: now,
     updatedAt: now,
   };
+  if (attribution) rec.attribution = attribution;
   await db.put('chapters', rec);
 }
 
@@ -205,6 +253,14 @@ async function installRepoFromManifest(db: IDBPDatabase, wasm: any, manifest: an
     installedAt: isUpdate ? (await db.get('repos', manifest.repo_id))?.installedAt ?? now : now,
     updatedAt: now,
   };
+  // Optional attribution metadata: only persist when present so legacy packs stay unchanged.
+  const authors = pickStrings(manifest.authors);
+  if (authors) repoRec.authors = authors;
+  if (typeof manifest.license === 'string' && manifest.license) repoRec.license = manifest.license;
+  if (typeof manifest.repository === 'string' && manifest.repository) repoRec.repository = manifest.repository;
+  if (typeof manifest.source_url === 'string' && manifest.source_url) repoRec.source_url = manifest.source_url;
+  const adaptedFrom = normalizeAttributionList(manifest.adapted_from);
+  if (adaptedFrom) repoRec.adapted_from = adaptedFrom;
   await db.put('repos', repoRec);
   for (const ch of manifest.chapters) {
     await installChapter(db, wasm, manifest.repo_id, ch, manifestUrl);

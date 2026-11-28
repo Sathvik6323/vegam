@@ -16,6 +16,17 @@ function isDue(card: CardRecord, nowDays: number): boolean {
 
 interface ChapterStats { exerciseCount: number; progress: number; due: number; }
 
+/* Provenance fields are optional and may be added to db types separately;
+   read them through a structural cast so this works regardless. */
+type RepoProv = { authors?: string[]; license?: string };
+function authorsText(authors: unknown, fallback?: unknown): string {
+  if (Array.isArray(authors)) {
+    const a = authors.filter((x) => typeof x === 'string' && x.trim());
+    if (a.length) return a.join(', ');
+  }
+  return typeof fallback === 'string' ? fallback : '';
+}
+
 export default function Library() {
   const reduce = useReducedMotion();
   const [repos, setRepos] = useState<RepoRecord[]>([]);
@@ -152,7 +163,10 @@ export default function Library() {
           <div className="panel mt-6 p-10 text-center text-sm text-muted">No courses match “{query}”.</div>
         ) : (
           <div className="mt-6 flex flex-col gap-10">
-            {groups.map((g) => (
+            {groups.map((g) => {
+              const prov = g.repo as RepoProv;
+              const packAuthor = authorsText(prov.authors, g.repo.author);
+              return (
               <section key={g.repo.repo_id}>
                 <div className="mb-4 flex items-center justify-between border-b border-line/60 pb-2">
                   <h2 className="display flex items-center gap-2 text-lg font-semibold text-fg">
@@ -180,16 +194,19 @@ export default function Library() {
                             exerciseCount={s.exerciseCount}
                             progress={s.progress}
                             due={s.due}
+                            license={prov.license}
                           />
                           <div className="mt-2.5 line-clamp-2 text-sm font-medium leading-snug text-fg transition-colors group-hover:text-accent">{ch.title}</div>
                           <div className="mt-0.5 text-xs text-faint">{ch.category} · ~{ch.estimated_minutes}m</div>
+                          {packAuthor && <div className="mt-1 truncate text-[0.65rem] text-faint">{packAuthor}</div>}
                         </Link>
                       </motion.div>
                     );
                   })}
                 </div>
               </section>
-            ))}
+              );
+            })}
           </div>
         )}
       </main>

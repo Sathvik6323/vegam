@@ -41,7 +41,7 @@ const PATTERNS = new Set([
 const CHAPTER_KEYS = new Set(['meta', 'lesson', 'exercises']);
 const LESSON_KEYS = new Set(['title', 'objective', 'concepts']);
 const CONCEPT_KEYS = new Set(['title', 'body', 'example']);
-const EXERCISE_COMMON_KEYS = ['id', 'pattern', 'tags', 'concept_tag'];
+const EXERCISE_COMMON_KEYS = ['id', 'pattern', 'tags', 'concept_tag', 'attribution'];
 const EXERCISE_KEYS = {
   parsons_order: new Set([
     ...EXERCISE_COMMON_KEYS,
@@ -76,6 +76,15 @@ const ELO_BANDS = [
   { from: 5, to: 10, min: 1150, max: 1400 },
   { from: 11, to: Infinity, min: 1450, max: 1800 },
 ];
+
+// Attribution bounds.
+const ATTRIBUTION_KEYS = new Set(['title', 'authors', 'source_url', 'license']);
+const MAX_ATTRIBUTION_TITLE = 200;
+const MAX_ATTRIBUTION_AUTHORS = 20;
+const MAX_AUTHOR_NAME = 100;
+const MAX_URL = 500;
+const MAX_LICENSE = 100;
+const MAX_ADAPTED_FROM = 20;
 
 // ---------- Small helpers ----------
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -156,6 +165,104 @@ function checkUnknownFields(object, allowed, where, tag, report) {
   }
 }
 
+// ---------- Attribution validation ----------
+function validateAuthors(value, where, report, tagPrefix) {
+  if (!Array.isArray(value)) {
+    report.error(`${tagPrefix}:invalid-authors`, where, '"authors" must be an array');
+    return;
+  }
+  if (value.length > MAX_ATTRIBUTION_AUTHORS) {
+    report.error(
+      `${tagPrefix}:too-many-authors`,
+      where,
+      `"authors" has ${value.length} entries (max ${MAX_ATTRIBUTION_AUTHORS})`,
+    );
+  }
+  value.forEach((author, i) => {
+    if (!isNonEmptyString(author)) {
+      report.error(
+        `${tagPrefix}:invalid-author`,
+        where,
+        `authors[${i}] must be a non-empty string`,
+      );
+    } else if (charLen(author) > MAX_AUTHOR_NAME) {
+      report.error(
+        `${tagPrefix}:too-long`,
+        where,
+        `authors[${i}] exceeds ${MAX_AUTHOR_NAME} characters`,
+      );
+    }
+  });
+}
+
+function validateHttpsUrl(value, where, report, tagPrefix, field) {
+  if (!isString(value)) {
+    report.error(`${tagPrefix}:invalid-url`, where, `"${field}" must be an HTTPS URL string`);
+    return;
+  }
+  if (charLen(value) > MAX_URL) {
+    report.error(`${tagPrefix}:too-long`, where, `"${field}" exceeds ${MAX_URL} characters`);
+    return;
+  }
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch {
+    report.error(`${tagPrefix}:invalid-url`, where, `"${field}" is not a valid URL`);
+    return;
+  }
+  if (parsed.protocol !== 'https:') {
+    report.error(`${tagPrefix}:invalid-url`, where, `"${field}" must use HTTPS, found "${parsed.protocol}"`);
+  }
+}
+
+function validateLicense(value, where, report, tagPrefix) {
+  if (!isNonEmptyString(value)) {
+    report.error(`${tagPrefix}:invalid-license`, where, '"license" must be a non-empty string');
+  } else if (charLen(value) > MAX_LICENSE) {
+    report.error(`${tagPrefix}:too-long`, where, `"license" exceeds ${MAX_LICENSE} characters`);
+  }
+}
+
+function validateAttribution(attribution, where, report) {
+  if (!isObject(attribution)) {
+    report.error('attribution:invalid', where, 'attribution must be an object');
+    return;
+  }
+  if (Object.keys(attribution).length === 0) {
+    report.warn('attribution:empty', where, 'attribution object is present but empty');
+  }
+  checkUnknownFields(attribution, ATTRIBUTION_KEYS, where, 'attribution:unknown-field', report);
+
+  if (attribution.title !== undefined) {
+    if (!isString(attribution.title)) {
+      report.error('attribution:invalid-field', where, '"title" must be a string');
+    } else if (charLen(attribution.title) > MAX_ATTRIBUTION_TITLE) {
+      report.error(
+        'attribution:too-long',
+        where,
+        `"title" exceeds ${MAX_ATTRIBUTION_TITLE} characters`,
+      );
+    }
+  }
+  if (attribution.authors !== undefined) {
+    validateAuthors(attribution.authors, where, report, 'attribution');
+  }
+  if (attribution.source_url !== undefined) {
+    validateHttpsUrl(attribution.source_url, where, report, 'attribution', 'source_url');
+  }
+  if (attribution.license !== undefined) {
+    validateLicense(attribution.license, where, report, 'attribution');
+  }
+  if (isNonEmptyString(attribution.source_url) && !isNonEmptyString(attribution.license)) {
+    report.warn(
+      'attribution:missing-license',
+      where,
+      'attribution has "source_url" but no "license"',
+    );
+  }
+}
+
 function discoverManifests(dir) {
   let entries;
   try {
@@ -204,6 +311,41 @@ function validateManifestShape(manifest, file, report) {
   }
   if (!isNonEmptyString(manifest.description)) {
     report.error('manifest:missing-field', file, 'missing or invalid required field "description"');
+  }
+  if (manifest.authors !== undefined) {
+    validateAuthors(manifest.authors, file, report, 'manifest');
+  }
+  if (manifest.license !== undefined) {
+    validateLicense(manifest.license, file, report, 'manifest');
+  }
+  if (manifest.repository !== undefined) {
+    validateHttpsUrl(manifest.repository, file, report, 'manifest', 'repository');
+  }
+  if (manifest.source_url !== undefined) {
+    validateHttpsUrl(manifest.source_url, file, report, 'manifest', 'source_url');
+  }
+  if (manifest.adapted_from !== undefined) {
+    if (!Array.isArray(manifest.adapted_from)) {
+      report.error('manifest:invalid-adapted-from', file, '"adapted_from" must be an array');
+    } else {
+      if (manifest.adapted_from.length > MAX_ADAPTED_FROM) {
+        report.error(
+          'manifest:too-many-adapted-from',
+          file,
+          `"adapted_from" has ${manifest.adapted_from.length} entries (max ${MAX_ADAPTED_FROM})`,
+        );
+      }
+      manifest.adapted_from.forEach((attribution, i) => {
+        validateAttribution(attribution, `${file} adapted_from[${i + 1}]`, report);
+      });
+      if (manifest.adapted_from.length > 0 && !isNonEmptyString(manifest.license)) {
+        report.warn(
+          'manifest:adapted-from-missing-license',
+          file,
+          'manifest declares "adapted_from" but has no "license"',
+        );
+      }
+    }
   }
   if (!Array.isArray(manifest.chapters)) {
     report.error('manifest:missing-chapters', file, 'manifest has no "chapters" array');
@@ -271,6 +413,9 @@ function validateChapter(chapter, ref, file, report) {
     }
     if (meta.title && charLen(meta.title) > 200) {
       report.error('chapter:too-long', file, '"meta.title" exceeds 200 characters');
+    }
+    if (meta.attribution !== undefined) {
+      validateAttribution(meta.attribution, `${file} meta.attribution`, report);
     }
   }
 
@@ -451,6 +596,10 @@ function validateExercise(exercise, index, file, report, exerciseIds) {
   }
 
   checkUnknownFields(exercise, EXERCISE_KEYS[pattern], at, 'exercise:unknown-field', report);
+
+  if (exercise.attribution !== undefined) {
+    validateAttribution(exercise.attribution, `${at} attribution`, report);
+  }
 
   // Common required fields. architecture_tradeoff has no prompt/language fields.
   const required = ['elo', 'explanation'];

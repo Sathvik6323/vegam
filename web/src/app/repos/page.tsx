@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { Download, Upload, RefreshCw, Trash, Plus, Check, ArrowRight, Boxes, BookOpen } from 'lucide-react';
+import { Download, Upload, RefreshCw, Trash, Plus, Check, ArrowRight, Boxes, BookOpen, ExternalLink } from 'lucide-react';
 import AppHeader from '../../components/AppHeader';
 import {
   seedBundledRepo, listRepos, installRepo, updateRepo, deleteRepo, exportBackupJson, importBackupJson,
@@ -16,6 +16,72 @@ const BUNDLED = [
 ];
 
 interface CatalogEntry { url: string; meta: any | null; }
+
+/* --- Provenance / attribution (optional fields; read via structural casts) --- */
+type Attribution = { title?: string; authors?: string[]; source_url?: string; license?: string };
+type RepoProv = { authors?: string[]; license?: string; repository?: string; source_url?: string; adapted_from?: Attribution[] };
+
+function httpsUrl(u: unknown): string | null {
+  if (typeof u !== 'string') return null;
+  try { return new URL(u).protocol === 'https:' ? u : null; } catch { return null; }
+}
+function hostOf(u: string): string { try { return new URL(u).hostname; } catch { return u; } }
+function authorsText(authors: unknown, fallback?: unknown): string {
+  if (Array.isArray(authors)) {
+    const a = authors.filter((x) => typeof x === 'string' && x.trim());
+    if (a.length) return a.join(', ');
+  }
+  return typeof fallback === 'string' ? fallback : '';
+}
+
+function LicenseBadge({ license }: { license: string }) {
+  return <span className="rounded border border-line bg-ink2 px-1.5 py-0.5 text-[0.6rem] font-medium uppercase tracking-wide text-muted">{license}</span>;
+}
+function ExtLink({ url, label }: { url: string; label?: string }) {
+  const host = hostOf(url);
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`${label || 'Source'}: ${host}`}
+      className="inline-flex items-center gap-1 text-azure underline-offset-2 hover:underline">
+      {label ? `${label} · ` : ''}{host}<ExternalLink className="h-3 w-3" aria-hidden />
+    </a>
+  );
+}
+function AttributionLine({ a }: { a: Attribution }) {
+  const author = authorsText(a.authors);
+  const src = httpsUrl(a.source_url);
+  if (!a.title && !author && !a.license && !src) return null;
+  return (
+    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+      {a.title && <span className="text-muted">{a.title}</span>}
+      {author && <span>by {author}</span>}
+      {a.license && <LicenseBadge license={a.license} />}
+      {src && <ExtLink url={src} />}
+    </span>
+  );
+}
+function Provenance({ prov, legacyAuthor }: { prov: RepoProv; legacyAuthor?: string }) {
+  const author = authorsText(prov.authors, legacyAuthor);
+  const repoUrl = httpsUrl(prov.repository);
+  const srcUrl = httpsUrl(prov.source_url);
+  const adapted = Array.isArray(prov.adapted_from) ? prov.adapted_from.filter((a) => a && typeof a === 'object') : [];
+  if (!author && !prov.license && !repoUrl && !srcUrl && adapted.length === 0) return null;
+  return (
+    <div className="mt-2 flex flex-col gap-1.5 text-xs text-faint">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        {author && <span className="text-muted">{author}</span>}
+        {prov.license && <LicenseBadge license={prov.license} />}
+        {repoUrl && <ExtLink url={repoUrl} label="Repository" />}
+        {srcUrl && <ExtLink url={srcUrl} label="Source" />}
+      </div>
+      {adapted.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <span className="text-[0.6rem] uppercase tracking-wide">Adapted from</span>
+          {adapted.map((a, i) => <AttributionLine key={i} a={a} />)}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function ReposPage() {
   const reduce = useReducedMotion();
@@ -120,8 +186,9 @@ export default function ReposPage() {
                         <div className="display font-semibold leading-snug text-fg">{m.name}</div>
                         {installed && <span className="flex shrink-0 items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[0.65rem] font-semibold text-accent"><Check className="h-3 w-3" aria-hidden /> Installed</span>}
                       </div>
-                      <div className="mt-1 text-xs text-faint">{m.author} · v{m.version} · {m.chapters?.length ?? 0} chapters</div>
+                      <div className="mt-1 text-xs text-faint">v{m.version} · {m.chapters?.length ?? 0} chapters</div>
                       <p className="mt-3 flex-1 text-sm leading-relaxed text-muted">{m.description}</p>
+                      <Provenance prov={m as RepoProv} legacyAuthor={m.author} />
                       <motion.button
                         whileTap={reduce ? undefined : { scale: 0.97 }}
                         disabled={busy}
@@ -179,6 +246,7 @@ export default function ReposPage() {
                     <div className="min-w-0">
                       <div className="truncate font-semibold text-fg">{r.name}</div>
                       <div className="truncate text-xs text-faint">{r.repo_id} · v{r.version}</div>
+                      <Provenance prov={r as RepoProv} legacyAuthor={r.author} />
                     </div>
                     <div className="flex shrink-0 gap-2">
                       <motion.button whileTap={reduce ? undefined : { scale: 0.95 }} onClick={async () => { await updateRepo(r.repo_id); await refresh(); }} className="btn btn-ghost px-3 py-1.5 text-xs">

@@ -2,7 +2,18 @@
   "repo_id": "python-30-days",
   "name": "30 Days of Python",
   "author": "Vyuha Community",
-  "version": "1.0.0",
+  "authors": ["Vyuha Community"],
+  "license": "CC-BY-SA-4.0",
+  "repository": "https://github.com/Sathvik6323/vegam",
+  "source_url": "https://github.com/Asabeneh/30-Days-Of-Python",
+  "adapted_from": [
+    {
+      "title": "30 Days of Python",
+      "authors": ["Asabeneh Yetayeh"],
+      "source_url": "https://github.com/Asabeneh/30-Days-Of-Python"
+    }
+  ],
+  "version": "1.0.1",
   "description": "Python fundamentals distilled from 30 Days of Python: data types, control flow, functions, and data structures.",
   "chapters": [
     { "id": "python-fundamentals", "title": "Python Fundamentals", "category": "Python", "difficulty": "Beginner", "estimated_minutes": 12, "version": "1.0.0", "path": "./python-fundamentals.json", "tags": ["python", "basics"], "concept_tag": "python-basics" }
