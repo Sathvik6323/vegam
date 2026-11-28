@@ -1,6 +1,7 @@
 'use client';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useState, useRef, useEffect } from 'react';
+import { Timer as TimerIcon, Check, X } from 'lucide-react';
 import { useCountdown } from '../../lib/useCountdown';
 import { playTap, playCorrect, playWrong } from '../../lib/audio';
 import { computeXp } from '../../lib/xp';
@@ -8,6 +9,7 @@ import { getWasm } from '../../lib/wasm';
 import type { PlayerProps } from './types';
 
 export default function OutputBlitz({ exercise, blindSyntax, timeLimitSec, onResult, disabled }: PlayerProps) {
+  const reduce = useReducedMotion();
   const [selected, setSelected] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const startRef = useRef(Date.now());
@@ -44,21 +46,28 @@ export default function OutputBlitz({ exercise, blindSyntax, timeLimitSec, onRes
     onResult({ exerciseId: exercise.id, isCorrect, responseTimeMs: elapsed, userAnswer: idx, xpEarned: xp });
   };
 
-  // keyboard
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  // (handled via effect below)
+  const pct = remaining != null ? Math.max(0, (remaining / effectiveLimit) * 100) : 100;
+  const low = remaining != null && remaining <= effectiveLimit * 0.25;
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <p className="text-slate-200">{exercise.prompt}</p>
-        <div className="text-amber-400 font-mono text-sm">Time: {remaining?.toFixed(1)}s</div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="eyebrow">Output blitz</div>
+        <span className={`flex items-center gap-1.5 font-mono text-sm ${low ? 'text-coral' : 'text-gold'}`}>
+          <TimerIcon className="h-3.5 w-3.5" aria-hidden /> {remaining?.toFixed(1)}s
+        </span>
       </div>
+      <div className="h-1 overflow-hidden rounded-full bg-surface2" aria-hidden>
+        <motion.div className={`h-full rounded-full ${low ? 'bg-coral' : 'bg-gold'}`} animate={{ width: `${pct}%` }} transition={{ duration: 0.1, ease: 'linear' }} />
+      </div>
+
+      <p className="leading-relaxed text-fg">{exercise.prompt}</p>
+
       {exercise.code && (
-        <pre className={`rounded-lg border border-slate-700 bg-[#131A26] p-3 font-mono text-sm overflow-auto ${blindSyntax ? 'text-gray-300' : 'text-slate-200'}`}>
-          {exercise.code}
-        </pre>
+        <pre className={`code overflow-auto p-3 text-sm ${blindSyntax ? 'text-gray-300' : 'text-fg'}`}>{exercise.code}</pre>
       )}
-      <div className="grid grid-cols-2 gap-3">
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {exercise.options.map((opt: string, i: number) => {
           const isSel = selected === i;
           const isCorrectOpt = submitted && i === exercise.correct_index;
@@ -66,19 +75,24 @@ export default function OutputBlitz({ exercise, blindSyntax, timeLimitSec, onRes
           return (
             <motion.button
               key={i}
-              whileTap={{ scale: 0.97 }}
+              whileTap={reduce ? undefined : { scale: 0.97 }}
               onClick={() => { playTap(); choose(i); }}
               disabled={submitted || disabled}
-              className={`rounded-lg border px-4 py-3 text-left font-mono text-sm transition
-                ${isCorrectOpt ? 'border-emerald-500 bg-emerald-900/30 text-emerald-300' :
-                  isWrongSel ? 'border-red-500 bg-red-900/30 text-red-300' :
-                  'border-slate-600 bg-[#131A26] text-slate-200 hover:border-emerald-500'}`}
+              className={`flex items-center gap-3 rounded-lg border px-4 py-3 text-left font-mono text-sm transition-colors
+                ${isCorrectOpt ? 'border-accent bg-accent/12 text-accent' :
+                  isWrongSel ? 'border-coral bg-coral/12 text-coral' :
+                  'border-line bg-surface/70 text-fg hover:border-accent/60'}`}
             >
-              <span className="text-slate-500 mr-2">{i + 1}.</span>{opt}
+              <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-semibold ${isCorrectOpt ? 'bg-accent/20 text-accent' : isWrongSel ? 'bg-coral/20 text-coral' : 'bg-surface2 text-muted'}`}>
+                {isCorrectOpt ? <Check className="h-3.5 w-3.5" aria-hidden /> : isWrongSel ? <X className="h-3.5 w-3.5" aria-hidden /> : i + 1}
+              </span>
+              <span className="min-w-0 flex-1">{opt}</span>
             </motion.button>
           );
         })}
       </div>
+
+      <p className="text-xs text-faint">Tip: press 1–4 to answer without tapping.</p>
       <KbdEffect options={exercise.options.length} onChoose={choose} disabled={submitted || !!disabled} />
     </div>
   );

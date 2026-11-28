@@ -4,7 +4,13 @@ import Session from '../../components/Session';
 
 export default function PlayPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-slate-300">Loading…</div>}>
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center text-sm text-muted">
+          Loading…
+        </div>
+      }
+    >
       <Session />
     </Suspense>
   );

@@ -1,27 +1,306 @@
 @import "tailwindcss";
-button, a { cursor: pointer; }
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ---------------------------------------------------------------------------
+   Vyuha design tokens — a dark, geometric "formation" language.
+   Default palette: Midnight. Alternate themes override the same variables on
+   html[data-theme="…"], so every token-driven surface re-themes automatically.
+--------------------------------------------------------------------------- */
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+  --font-display: var(--font-space-grotesk), var(--font-geist-sans), sans-serif;
+
+  --color-ink: #070b12;
+  --color-ink2: #0a0f1a;
+  --color-surface: #101827;
+  --color-surface2: #162032;
+  --color-line: #223047;
+  --color-line2: #33456a;
+  --color-fg: #e7eef8;
+  --color-muted: #94a5bd;
+  --color-faint: #64778f;
+
+  --color-accent: #34d399;
+  --color-accent2: #10b981;
+  --color-accent-deep: #047857;
+  --color-gold: #fbbf24;
+  --color-coral: #fb7185;
+  --color-azure: #38bdf8;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Alternate background themes (all dark, contrast-checked). */
+html[data-theme="ember"] {
+  --color-ink: #100b06;
+  --color-ink2: #150f08;
+  --color-surface: #1f1610;
+  --color-surface2: #2a1e14;
+  --color-line: #3d2c1c;
+  --color-line2: #57402a;
+  --color-fg: #f5ede2;
+  --color-muted: #c0a98f;
+  --color-faint: #8f7a62;
+  --color-accent: #fbbf24;
+  --color-accent2: #f59e0b;
+  --color-accent-deep: #b45309;
+  --color-gold: #fb923c;
+  --color-coral: #f87171;
+  --color-azure: #60a5fa;
+  --on-accent: #1a1206;
+}
+html[data-theme="abyss"] {
+  --color-ink: #050b14;
+  --color-ink2: #081120;
+  --color-surface: #0e1a2e;
+  --color-surface2: #14243c;
+  --color-line: #1f3552;
+  --color-line2: #2e4a70;
+  --color-fg: #e6f0fa;
+  --color-muted: #92a9c4;
+  --color-faint: #61789a;
+  --color-accent: #38bdf8;
+  --color-accent2: #0ea5e9;
+  --color-accent-deep: #0369a1;
+  --color-gold: #fbbf24;
+  --color-coral: #fb7185;
+  --color-azure: #22d3ee;
+  --on-accent: #04121e;
+}
+html[data-theme="orchid"] {
+  --color-ink: #0c0714;
+  --color-ink2: #120b1e;
+  --color-surface: #1a1229;
+  --color-surface2: #241a38;
+  --color-line: #362a52;
+  --color-line2: #4c3d72;
+  --color-fg: #efe9f8;
+  --color-muted: #a99cc4;
+  --color-faint: #7a6d96;
+  --color-accent: #c084fc;
+  --color-accent2: #a855f7;
+  --color-accent-deep: #7e22ce;
+  --color-gold: #fbbf24;
+  --color-coral: #fb7185;
+  --color-azure: #38bdf8;
+  --on-accent: #160a20;
 }
 
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+    --on-accent: #04140d;
+  }
+
+  html {
+    background-color: var(--color-ink);
+  }
+
+  body {
+    background-color: var(--color-ink);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Layered atmosphere derived from the active theme: two soft glows + grid. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(58rem 40rem at 10% -10%, color-mix(in srgb, var(--color-accent) 12%, transparent), transparent 60%),
+      radial-gradient(52rem 38rem at 105% 112%, color-mix(in srgb, var(--color-azure) 9%, transparent), transparent 55%),
+      radial-gradient(40rem 30rem at 50% 50%, rgba(7, 11, 18, 0) 40%, rgba(4, 6, 11, 0.55) 100%),
+      linear-gradient(color-mix(in srgb, var(--color-fg) 4%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--color-fg) 4%, transparent) 1px, transparent 1px);
+    background-size: auto, auto, auto, 46px 46px, 46px 46px;
+  }
+
+  button,
+  a {
+    cursor: pointer;
+  }
+  button:disabled,
+  a:disabled {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-accent) 28%, transparent);
+    color: #f0fff8;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line2) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--color-line2);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ---------------------------------------------------------------------------
+   Components — kept in the components layer so Tailwind utilities can override.
+--------------------------------------------------------------------------- */
+@layer components {
+  .panel {
+    position: relative;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-surface2) 92%, transparent),
+      color-mix(in srgb, var(--color-surface) 94%, transparent)
+    );
+    border: 1px solid var(--color-line);
+    border-radius: 0.9rem;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.035),
+      0 16px 34px -22px rgba(0, 0, 0, 0.85);
+  }
+
+  .panel-hover {
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .panel-hover:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-line2);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      0 22px 44px -24px rgba(0, 0, 0, 0.9),
+      0 0 0 1px color-mix(in srgb, var(--color-accent) 6%, transparent);
+  }
+
+  /* HUD corner brackets — a tactical, geometric accent for the active card. */
+  .hud::before,
+  .hud::after {
+    content: "";
+    position: absolute;
+    width: 15px;
+    height: 15px;
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+    pointer-events: none;
+  }
+  .hud::before {
+    top: -1px;
+    left: -1px;
+    border-width: 2px 0 0 2px;
+    border-top-left-radius: 0.9rem;
+  }
+  .hud::after {
+    bottom: -1px;
+    right: -1px;
+    border-width: 0 2px 2px 0;
+    border-bottom-right-radius: 0.9rem;
+  }
+
+  .code {
+    font-family: var(--font-mono);
+    background: color-mix(in srgb, var(--color-ink) 72%, transparent);
+    border: 1px solid var(--color-line);
+    border-radius: 0.7rem;
+  }
+
+  .eyebrow {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--color-faint);
+  }
+
+  .display {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    border-radius: 0.7rem;
+    border: 1px solid transparent;
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease,
+      color 0.18s ease, filter 0.18s ease;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .btn:disabled {
+    opacity: 0.4;
+  }
+
+  .btn-primary {
+    background: linear-gradient(180deg, var(--color-accent2), var(--color-accent-deep));
+    color: var(--on-accent);
+    box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--color-accent) 75%, transparent);
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.06);
+    box-shadow: 0 14px 30px -10px color-mix(in srgb, var(--color-accent) 90%, transparent);
+  }
+
+  .btn-ghost {
+    background: color-mix(in srgb, var(--color-surface2) 72%, transparent);
+    border-color: var(--color-line);
+    color: var(--color-fg);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    border-color: var(--color-line2);
+    background: color-mix(in srgb, var(--color-surface2) 88%, transparent);
+  }
+
+  .btn-danger {
+    background: color-mix(in srgb, var(--color-coral) 12%, transparent);
+    border-color: color-mix(in srgb, var(--color-coral) 40%, transparent);
+    color: #fecdd3;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-coral) 20%, transparent);
+  }
+
+  .chip {
+    font-family: var(--font-mono);
+    background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+    border: 1px solid var(--color-line);
+    border-radius: 0.6rem;
+    color: var(--color-fg);
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+  }
+  .chip:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+    background: color-mix(in srgb, var(--color-surface2) 95%, transparent);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Motion safety net — honour reduced-motion even for CSS-driven effects.
+--------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .panel-hover:hover {
+    transform: none !important;
+  }
 }

@@ -1,145 +1,202 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { listRepos, listChapters, installRepo, updateRepo, deleteRepo, exportBackupJson, importBackupJson } from '../lib/db';
-import { getSetting, setSetting } from '../lib/db';
-import { updateStreak, todayStr } from '../lib/streak';
-import type { RepoRecord, ChapterRecord } from '../lib/db';
+import { motion, useReducedMotion } from 'motion/react';
+import { Search, Swords, Zap, RotateCcw, ArrowRight, Layers } from 'lucide-react';
+import AppHeader from '../components/AppHeader';
+import CourseCover from '../components/CourseCover';
+import { seedBundledRepo, listRepos, listChapters, getDueCards } from '../lib/db';
+import type { RepoRecord, ChapterRecord, CardRecord } from '../lib/db';
 
-export default function Home() {
+function isDue(card: CardRecord, nowDays: number): boolean {
+  const f = card?.fsrs;
+  if (!f || f.state === 0) return true;
+  return nowDays >= (f.last_review || 0) + (f.scheduled_days || 0);
+}
+
+interface ChapterStats { exerciseCount: number; progress: number; due: number; }
+
+export default function Library() {
+  const reduce = useReducedMotion();
   const [repos, setRepos] = useState<RepoRecord[]>([]);
   const [chapters, setChapters] = useState<ChapterRecord[]>([]);
-  const [streak, setStreak] = useState(0);
-  const [elo, setElo] = useState(1200);
-  const [hearts, setHearts] = useState(5);
+  const [stats, setStats] = useState<Record<string, ChapterStats>>({});
   const [dueCount, setDueCount] = useState(0);
-  const [repoUrl, setRepoUrl] = useState('');
-  const [msg, setMsg] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState('');
 
-  const refresh = async () => {
-    setRepos(await listRepos());
-    setChapters(await listChapters());
-    const s = await getSetting<any>('streak');
-    setStreak(s?.count || 0);
-    setElo((await getSetting<number>('elo')) || 1200);
-    const h = await getSetting<any>('hearts');
-    setHearts(h?.count ?? 5);
-    // due count
-    const { getDueCards } = await import('../lib/db');
-    const cards = await getDueCards(Math.floor(Date.now()/86400000));
-    const nowDays = Math.floor(Date.now() / 86400000);
-    setDueCount(cards.filter((c: any) => !c.fsrs || c.fsrs.state === 0 || nowDays >= (c.fsrs.last_review||0)+(c.fsrs.scheduled_days||0)).length);
-  };
+  useEffect(() => {
+    (async () => {
+      try {
+        await seedBundledRepo();
+        const [rs, chs] = await Promise.all([listRepos(), listChapters()]);
+        setRepos(rs);
+        setChapters(chs);
+        const nowDays = Math.floor(Date.now() / 86400000);
+        const cards = await getDueCards(nowDays);
+        const next: Record<string, ChapterStats> = {};
+        for (const ch of chs) {
+          let exerciseCount = 0;
+          try { exerciseCount = (JSON.parse(ch.json).exercises || []).length; } catch {}
+          const chCards = cards.filter((c) => c.repo_id === ch.repo_id && c.chapter_id === ch.chapter_id);
+          const practiced = chCards.filter((c) => (c.fsrs?.reps || 0) > 0).length;
+          const due = chCards.filter((c) => isDue(c, nowDays)).length;
+          const progress = exerciseCount ? Math.round((Math.min(practiced, exerciseCount) / exerciseCount) * 100) : 0;
+          next[ch.key] = { exerciseCount, progress, due };
+        }
+        setStats(next);
+        setDueCount(cards.filter((c) => isDue(c, nowDays)).length);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
 
-  useEffect(() => { refresh(); }, []);
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return chapters;
+    return chapters.filter((c) =>
+      c.title.toLowerCase().includes(q) ||
+      c.category.toLowerCase().includes(q) ||
+      c.difficulty.toLowerCase().includes(q) ||
+      (c.tags || []).some((t) => t.toLowerCase().includes(q))
+    );
+  }, [chapters, query]);
 
-  const handleInstall = async () => {
-    setMsg('Installing…');
-    try {
-      await installRepo(repoUrl);
-      setMsg('Installed successfully');
-      setRepoUrl('');
-      await refresh();
-    } catch (e: any) { setMsg('Error: ' + (e?.message || e)); console.error(e); }
-  };
+  const groups = useMemo(() => {
+    const byRepo = repos
+      .map((r) => ({ repo: r, items: filtered.filter((c) => c.repo_id === r.repo_id) }))
+      .filter((g) => g.items.length > 0);
+    const seen = new Set(byRepo.flatMap((g) => g.items.map((c) => c.key)));
+    const orphans = filtered.filter((c) => !seen.has(c.key));
+    if (orphans.length) byRepo.push({ repo: { repo_id: '_other', name: 'Other courses' } as RepoRecord, items: orphans });
+    return byRepo;
+  }, [repos, filtered]);
 
-  const handleBackupExport = async () => {
-    const json = await exportBackupJson();
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'vyuha-backup.json'; a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleBackupImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const text = await file.text();
-    try {
-      await importBackupJson(text);
-      setMsg('Restored');
-      await refresh();
-    } catch (err: any) { setMsg(err.message || 'restore failed'); }
-  };
-
-  const mastery = (ch: ChapterRecord) => {
-    // placeholder mastery: 0 until telemetry wired
-    return 0;
-  };
+  const modes = [
+    { href: '/play?mode=daily', icon: Swords, label: 'Daily Hunt', tone: 'text-accent' },
+    { href: '/play?mode=rush', icon: Zap, label: 'Puzzle Rush', tone: 'text-gold' },
+    { href: '/play?mode=review', icon: RotateCcw, label: 'Review', tone: 'text-azure', badge: dueCount },
+  ];
 
   return (
-    <div className="min-h-screen bg-[#0B0F17] text-slate-200">
-      <header className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
-        <h1 className="text-xl font-bold text-emerald-400">Vyuha</h1>
-        <div className="flex items-center gap-4 text-sm">
-          <span className="text-amber-400">🔥 {streak}</span>
-          <span className="text-slate-300">Elo {elo}</span>
-          <span className="text-red-400">♥ {hearts}</span>
-          <Link href="/play?mode=daily" className="rounded bg-slate-700 px-3 py-1">Daily Bug Hunt</Link>
-          <Link href="/play?mode=rush" className="rounded bg-slate-700 px-3 py-1">Puzzle Rush</Link>
-          <Link href="/play?mode=review" className="rounded bg-slate-700 px-3 py-1">Review ({dueCount})</Link>
+    <div className="flex min-h-screen flex-col">
+      <AppHeader />
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
+        {/* Hero */}
+        <motion.div initial={{ opacity: 0, y: reduce ? 0 : 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: 'easeOut' }}>
+          <p className="eyebrow mb-2">Your library</p>
+          <h1 className="display text-2xl font-bold leading-tight text-fg sm:text-4xl">What will you learn today?</h1>
+        </motion.div>
+
+        {/* Quick modes */}
+        <motion.div initial={{ opacity: 0, y: reduce ? 0 : 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.06, ease: 'easeOut' }} className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
+          {modes.map((m) => {
+            const Icon = m.icon;
+            return (
+              <Link key={m.href} href={m.href} className="panel panel-hover flex items-center gap-2.5 px-3 py-2.5 sm:px-4">
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-ink2 ${m.tone}`}>
+                  <Icon className="h-4 w-4" aria-hidden />
+                </span>
+                <span className="min-w-0">
+                  <span className="display block truncate text-sm font-semibold text-fg">{m.label}</span>
+                  <span className="block text-[0.65rem] text-faint">{m.badge != null ? `${m.badge} due` : 'Jump in'}</span>
+                </span>
+              </Link>
+            );
+          })}
+        </motion.div>
+
+        {/* Toolbar */}
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" aria-hidden />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search courses…"
+              aria-label="Search courses"
+              className="w-full rounded-lg border border-line bg-surface/70 py-2.5 pl-9 pr-3 text-sm text-fg placeholder:text-faint focus:border-accent/60"
+            />
+          </div>
+          <Link href="/repos" className="flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-accent">
+            <Layers className="h-4 w-4" aria-hidden /> Browse repositories <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </Link>
         </div>
-      </header>
 
-      <main className="max-w-5xl mx-auto p-6">
-        {msg && <div className="mb-4 text-sm text-emerald-300">{msg}</div>}
-
-        <section className="mb-8">
-          <h2 className="text-lg font-semibold mb-3">Installed Chapters</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {chapters.map((ch) => (
-              <div key={ch.key} className="bg-[#131A26] rounded-lg p-4 border border-slate-700">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <div className="font-semibold">{ch.title}</div>
-                    <div className="text-xs text-slate-400">{ch.category} · {ch.difficulty} · ~{ch.estimated_minutes}m</div>
-                  </div>
-                  <Link href={`/play?mode=chapter&key=${encodeURIComponent(ch.key)}`} className="rounded bg-emerald-600 px-3 py-1 text-sm text-white">Play</Link>
-                </div>
-                <div className="mt-3 h-2 bg-slate-800 rounded">
-                  <div className="h-2 bg-emerald-500 rounded" style={{ width: `${mastery(ch)}%` }} />
-                </div>
-                <div className="mt-1 text-xs text-slate-500">Mastery {mastery(ch)}%</div>
-              </div>
-            ))}
-            {chapters.length === 0 && <div className="text-slate-500">No chapters installed.</div>}
-          </div>
-        </section>
-
-        <section className="mb-8">
-          <h2 className="text-lg font-semibold mb-3">Repository Manager</h2>
-          <div className="flex gap-2 mb-4">
-            <input value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="Repository URL (index.json)" className="flex-1 rounded bg-[#131A26] border border-slate-700 px-3 py-2 text-sm" />
-            <button onClick={() => { console.log('install clicked', repoUrl); handleInstall(); }} className="rounded bg-emerald-600 px-4 py-2 text-sm text-white cursor-pointer hover:bg-emerald-700 transition-colors">Install</button>
-          </div>
-          <div className="flex flex-col gap-2">
-            {repos.map((r) => (
-              <div key={r.repo_id} className="flex items-center justify-between bg-[#131A26] rounded p-3 border border-slate-700 text-sm">
-                <div>
-                  <div className="font-semibold">{r.name}</div>
-                  <div className="text-xs text-slate-400">{r.repo_id} · v{r.version}</div>
-                </div>
-                <div className="flex gap-2">
-                  <button onClick={async () => { await updateRepo(r.repo_id); await refresh(); }} className="rounded bg-slate-700 px-3 py-1 text-xs">Update</button>
-                  <button onClick={async () => { await deleteRepo(r.repo_id); await refresh(); }} className="rounded bg-red-700 px-3 py-1 text-xs text-white">Delete</button>
-                </div>
+        {/* Library body */}
+        {loading ? (
+          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {Array.from({ length: 10 }).map((_, i) => (
+              <div key={i} className="animate-pulse">
+                <div className="aspect-[3/4] rounded-xl bg-surface2" />
+                <div className="mt-2 h-3.5 w-4/5 rounded bg-surface2" />
+                <div className="mt-1.5 h-3 w-1/2 rounded bg-surface2" />
               </div>
             ))}
           </div>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-semibold mb-3">Backup</h2>
-          <div className="flex gap-3">
-            <button onClick={handleBackupExport} className="rounded bg-slate-700 px-4 py-2 text-sm">Export JSON</button>
-            <label className="rounded bg-slate-700 px-4 py-2 text-sm cursor-pointer">
-              Import JSON
-              <input type="file" accept="application/json" className="hidden" onChange={handleBackupImport} />
-            </label>
+        ) : chapters.length === 0 ? (
+          <div className="panel mt-6 flex flex-col items-center gap-4 p-12 text-center">
+            <svg viewBox="0 0 32 32" className="h-14 w-14 text-line2" aria-hidden fill="none">
+              <path d="M16 2 30 16 16 30 2 16Z" stroke="currentColor" strokeWidth="1.4" opacity="0.6" />
+              <path d="M16 8 24 16 16 24 8 16Z" fill="currentColor" opacity="0.5" />
+            </svg>
+            <div>
+              <p className="display text-lg font-semibold text-fg">Your library is empty</p>
+              <p className="mx-auto mt-1 max-w-sm text-sm text-muted">Install a course cartridge to start building your library. Everything runs offline once installed.</p>
+            </div>
+            <Link href="/repos" className="btn btn-primary px-5 py-2.5 text-sm">Browse repositories <ArrowRight className="h-4 w-4" aria-hidden /></Link>
           </div>
-        </section>
+        ) : filtered.length === 0 ? (
+          <div className="panel mt-6 p-10 text-center text-sm text-muted">No courses match “{query}”.</div>
+        ) : (
+          <div className="mt-6 flex flex-col gap-10">
+            {groups.map((g) => (
+              <section key={g.repo.repo_id}>
+                <div className="mb-4 flex items-center justify-between border-b border-line/60 pb-2">
+                  <h2 className="display flex items-center gap-2 text-lg font-semibold text-fg">
+                    {g.repo.name}
+                    <span className="rounded-full border border-line bg-surface/60 px-2 py-0.5 text-xs font-normal text-muted">{g.items.length}</span>
+                  </h2>
+                  <Link href="/repos" className="text-xs text-faint transition-colors hover:text-accent">Manage</Link>
+                </div>
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                  {g.items.map((ch, i) => {
+                    const s = stats[ch.key] || { exerciseCount: 0, progress: 0, due: 0 };
+                    return (
+                      <motion.div
+                        key={ch.key}
+                        initial={{ opacity: 0, y: reduce ? 0 : 16 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.4, delay: Math.min(i * 0.04, 0.3), ease: 'easeOut' }}
+                      >
+                        <Link href={`/play?mode=chapter&key=${encodeURIComponent(ch.key)}`} className="group block focus-visible:outline-none">
+                          <CourseCover
+                            seedKey={ch.key}
+                            title={ch.title}
+                            category={ch.category}
+                            difficulty={ch.difficulty}
+                            exerciseCount={s.exerciseCount}
+                            progress={s.progress}
+                            due={s.due}
+                          />
+                          <div className="mt-2.5 line-clamp-2 text-sm font-medium leading-snug text-fg transition-colors group-hover:text-accent">{ch.title}</div>
+                          <div className="mt-0.5 text-xs text-faint">{ch.category} · ~{ch.estimated_minutes}m</div>
+                        </Link>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
       </main>
+
+      <footer className="border-t border-line/60 py-6 text-center text-xs text-faint">
+        Offline-first · Your progress stays on this device.
+      </footer>
     </div>
   );
 }

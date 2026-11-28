@@ -14,6 +14,11 @@ export default function ExercisePlayer(props: PlayerProps) {
     case 'output_blitz': return <OutputBlitz {...props} />;
     case 'fill_blank': return <FillBlank {...props} />;
     case 'architecture_tradeoff': return <ArchitectureTradeoff {...props} />;
-    default: return <div className="text-red-400">Unknown pattern: {String(pattern)}</div>;
+    default:
+      return (
+        <div className="rounded-lg border border-coral/40 bg-coral/10 p-4 text-sm text-coral" role="alert">
+          Unknown pattern: {String(pattern)}
+        </div>
+      );
   }
 }
