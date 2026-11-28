@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
-const csp = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+const isDev = process.env.NODE_ENV !== 'production';
+const csp = `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'${isDev ? " 'unsafe-inline' 'unsafe-eval'" : ''}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'${isDev ? "; worker-src 'self' blob:" : ''}`;
 
 const nextConfig: NextConfig = {
   async headers() {
