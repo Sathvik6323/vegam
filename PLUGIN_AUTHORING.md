@@ -60,4 +60,10 @@ Use 1–10 concepts per lesson. Keep bodies clear, concrete, and under 2,000 cha
 { "id":"a1","pattern":"architecture_tradeoff","scenario":"...","constraints":["100k rps","<10ms"],"options":[{"label":"Redis","detail":"fast"}],"correct_index":0,"time_limit_sec":30,"elo":1200,"explanation":"...","tags":[] }
 ```
 
+For large courses, start with the two-pass blueprint workflow in [COURSE_AUTHOR_PROMPT.md](COURSE_AUTHOR_PROMPT.md), then run the quality linter from the repository root:
+
+```powershell
+node scripts/validate-plugins.mjs .\path\to\cartridge --strict
+```
+
 Host on GitHub (raw URLs) or any static host. Users paste the `index.json` URL into Vyuha.

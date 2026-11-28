@@ -399,6 +399,12 @@ From the repository root:
 node scripts/validate-plugins.mjs
 ```
 
+The command discovers every bundled manifest and reports structural errors plus pedagogical quality warnings. Use `--strict` when you want warnings to fail CI or local checks:
+
+```powershell
+node scripts/validate-plugins.mjs .\path\to\cartridge --strict
+```
+
 For schema-level validation, install a pack through Vyuha; installation uses the same Rust WASM validator as runtime imports.
 
 ### Before opening a pull request
@@ -418,12 +424,14 @@ You do not need to modify the Vyuha application to author a course.
 
 Give another coding agent [COURSE_AUTHOR_PROMPT.md](COURSE_AUTHOR_PROMPT.md), replacing the bracketed course brief. It includes:
 
+- a two-pass workflow: syllabus/misconception blueprint first, cartridge synthesis second;
+- focused chapter guidance with concept-to-exercise mapping, gradual scaffolding, and isomorphic exercise variants;
 - the exact manifest and chapter schemas;
 - all five exercise formats;
 - allowed languages;
 - validation limits;
-- teach-first authoring rules;
-- a final quality checklist;
+- diagnostic explanation and plausible-distractor rules;
+- CLI quality-linting instructions;
 - static hosting instructions.
 
 ### Manual authoring

@@ -1,6 +1,6 @@
 # Vyuha Course Author Prompt
 
-Copy the prompt below into any coding agent. Replace the bracketed course brief first. The agent does **not** need to clone or modify Vyuha; it should produce a static cartridge folder that can be hosted on GitHub, a static host, or served locally.
+Copy the prompt below into any coding agent. Replace the bracketed course brief first. The agent does **not** need to clone or modify Vyuha; it should produce a static cartridge folder that can be hosted on GitHub, a static host, or served locally. The workflow deliberately separates syllabus design from JSON generation so large courses do not degrade into repetitive or shallow exercises.
 
 ---
 
@@ -10,8 +10,9 @@ You are authoring a course cartridge for Vyuha, an offline-first gamified softwa
 COURSE BRIEF
 - Topic: [COURSE TOPIC]
 - Audience: [BEGINNER / INTERMEDIATE / ADVANCED]
-- Chapters: [NUMBER OF CHAPTERS]
-- Exercises per chapter: [NUMBER, preferably 8–12]
+- Chapters/modules: [NUMBER, preferably 4–8 focused modules]
+- Exercises per chapter: [NUMBER, preferably 12–20]
+- Concepts per chapter: [NUMBER, preferably 3–5 tightly related concepts]
 - Primary language or domain: [LANGUAGE / DOMAIN]
 - Learning outcomes: [WHAT THE LEARNER SHOULD BE ABLE TO DO]
 
@@ -19,20 +20,46 @@ Your task is to create a complete, pedagogically sound Vyuha cartridge as passiv
 
 OUTPUT STRUCTURE
 Create a folder named [repo-id] containing:
+- COURSE_BLUEPRINT.md (required planning artifact; not installed by Vyuha)
 - index.json
 - one JSON file per chapter, using relative paths from index.json
 - optional README.md explaining the course and how to host it
 
+TWO-PASS GENERATION WORKFLOW
+PASS 1 — SYLLABUS AND MISCONCEPTION BLUEPRINT
+Before writing any cartridge JSON, create COURSE_BLUEPRINT.md with:
+- audience, prerequisites, and measurable learning outcomes
+- a 4–8 module progression from foundations to independent production judgment
+- for every chapter: one mental model, 3–5 concepts, common misconceptions, realistic failure modes, and a target completion time of 15–25 minutes
+- a concept-to-exercise matrix mapping each concept to at least three planned exercises when the topic supports it, using different patterns where possible
+- an isomorphic-variant plan for each core concept: at least two exercises that test the same underlying rule or failure mode through different variable names, domains, APIs, or surface syntax
+- an exercise allocation with pattern, scaffold level, target Elo band, and the specific misconception or production scenario it diagnoses
+- a distractor plan explaining the real mistake behind every plausible wrong option or line
+
+Review the blueprint for gaps, repeated scenarios, and abrupt difficulty jumps. Do not generate JSON until the blueprint is internally coherent.
+
+PASS 2 — CARTRIDGE SYNTHESIS AND SELF-CRITIQUE
+Generate the manifest and chapter JSON only from the approved blueprint. Keep each chapter focused on one mental model and usually 12–20 exercises. Sequence exercises from worked/faded support toward independent judgment:
+1. early fill_blank or parsons_order tasks with only 1–2 missing pieces
+2. middle output_blitz or spot_the_bug tasks that expose edge cases
+3. later independent spot_the_bug and architecture_tradeoff tasks with multiple constraints
+
+After generation, critique every distractor, snippet, explanation, Elo value, and concept mapping against the blueprint. Revise weak or duplicated items before returning the cartridge.
+
 AUTHORING RULES
-1. Teach before testing. Every chapter must contain a lesson with 1–10 concepts that directly prepare the learner for its exercises.
+1. Teach before testing. Every chapter must contain a lesson with 1–10 concepts; prefer 3–5 tightly related concepts that directly prepare the learner for its exercises.
 2. Use clear, concrete language. Prefer real engineering situations, small code samples, and explicit reasoning over trivia or riddles.
 3. Every exercise must have exactly one defensible correct answer or answer set. Avoid ambiguity, culture-specific assumptions, and “all/none of the above” unless essential.
-4. Explanations must teach the underlying concept, not merely state the answer.
-5. Increase difficulty gradually. Use realistic Elo values roughly in the 700–1600 range and time limits that match the task complexity.
-6. Use stable IDs: chapter IDs like `chapter-slug-01`; exercise IDs like `chapter-slug-001`.
-7. Keep all fields snake_case. Unknown fields are rejected.
-8. Output valid JSON only inside .json files. Escape newlines as \n. Do not include comments or trailing commas.
-9. Do not use HTML, scripts, URLs as executable behavior, or any form of code execution. Course text and code are displayed as data.
+4. Every explanation must follow a diagnostic template: (a) why the correct answer works, (b) why the plausible distractors or common wrong approach fail, and (c) the transferable engineering principle or heuristic to remember.
+5. Increase difficulty gradually. Prefer 12–20 exercises per chapter. As a planning guide, target Elo 900–1100 for exercises 1–4, 1150–1400 for 5–10, and 1450–1800 for 11+; adjust when the subject genuinely requires it.
+6. Make every distractor represent a plausible real-world mistake. Avoid obvious nonsense, duplicated options, and decoys that are identical to the correct answer.
+7. When a chapter defines `concept_tag`, reuse it on related exercises. Aim for at least three exercises per major concept when practical; do not add artificial exercises merely to satisfy a ratio.
+8. For each core concept, create an isomorphic twin when practical: the same bug, rule, or trade-off expressed with different names, domain, data, or syntax. The learner must recognize the invariant rather than memorize a line number. Do not create exact duplicate snippets.
+9. Use stable IDs: chapter IDs like `chapter-slug-01`; exercise IDs like `chapter-slug-001`.
+10. Keep all fields snake_case. Unknown fields are rejected.
+11. Output valid JSON only inside .json files. Escape newlines as \n. Do not include comments or trailing commas.
+12. Do not use HTML, scripts, URLs as executable behavior, or any form of code execution. Course text and code are displayed as data.
+13. For architecture or stateful topics, use plain-text/ASCII diagrams, transition tables, or structured examples inside lesson content. Do not depend on Mermaid or raw HTML rendering.
 
 INDEX.JSON SCHEMA
 {
@@ -95,18 +122,18 @@ Chapter bounds:
 - meta.title: non-empty, max 200 characters
 - lesson.title: non-empty, max 200 characters
 - lesson.objective: non-empty, max 2,000 characters
-- lesson.concepts: 1–10 entries
+- lesson.concepts: 1–10 entries; 3–5 recommended for focused chapters
 - concept.title: non-empty, max 200 characters
 - concept.body: non-empty, max 2,000 characters
 - concept.example: optional, max 10,000 characters
-- exercises: 1–100 entries
+- exercises: 1–100 entries; 12–20 recommended for focused chapters
 
 COMMON EXERCISE FIELDS
 - id: required, non-empty, max 128 characters
 - pattern: one of the five exact values below
 - prompt: required except for architecture_tradeoff, non-empty, max 2,000 characters
 - time_limit_sec: non-negative integer
-- elo: non-negative integer; recommended 700–1600
+- elo: non-negative integer; recommended 700–1800, calibrated using the chapter progression bands above
 - explanation: required, non-empty, max 3,000 characters
 - tags: optional, max 50 entries
 - concept_tag: optional string linking related exercises
@@ -232,11 +259,26 @@ Before returning the cartridge:
 7. Verify fill_blank placeholder indexes match blanks.
 8. Verify all text/code lengths and collection counts are within the bounds above.
 9. Read the lesson and exercises together: the lesson must teach everything required to answer.
-10. Check that explanations are correct, concise, and educational.
-11. Return the folder tree, a short summary of learning outcomes, and exact hosting instructions for index.json.
+10. Check the concept-to-exercise matrix: each major concept should be practised at least three times across different patterns when practical.
+11. Check that each core concept has an isomorphic twin when practical, while avoiding exact duplicate snippets.
+12. Check that explanations follow the diagnostic template and that every distractor represents a plausible mistake.
+13. Check for duplicate prompts, snippets, templates, scenarios, and answer options.
+14. If the Vyuha repository is available, run `node scripts/validate-plugins.mjs ./path-to-cartridge --strict` from the repository root and fix every error and warning. Otherwise perform the same checks manually.
+15. Return the folder tree, blueprint summary, linter result, learning outcomes, and exact hosting instructions for index.json.
 
 If any course brief detail is missing, ask for it before generating content. Otherwise proceed without further questions.
 ```
+
+## Quality linting
+
+From the Vyuha repository root:
+
+```powershell
+node scripts/validate-plugins.mjs
+node scripts/validate-plugins.mjs .\path\to\cartridge --strict
+```
+
+The linter checks every `index.json` and `*-index.json` in the target folder. Normal mode reports structural errors and pedagogical warnings; `--strict` also fails on warnings. Warning rules such as chapter length, Elo bands, explanation depth, and concept coverage are quality heuristics—not replacements for the Rust/WASM schema validator.
 
 ## Publishing
 
