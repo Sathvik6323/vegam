@@ -26,7 +26,7 @@ npm run lint
 
 ## Core invariants
 1. Rust owns all grading, FSRS scheduling, Elo math, seeded challenge selection, schema validation. Never duplicate this logic in TS; TS may call WASM or fall back.
-2. Plugins are passive JSON data only. Never execute code from a plugin. Never use dangerouslySetInnerHTML on plugin strings.
+2. Plugins are passive JSON data only. Every chapter must include a `lesson` block before exercises (teach → practice). Never execute code from a plugin. Never use dangerouslySetInnerHTML on plugin strings.
 3. Composite keys for progress: `repo_id:chapter_id:exercise_id`. Always preserve on chapter updates.
 4. Offline-first: app must work after a chapter is installed.
 5. All remote repo URLs must be https (localhost/relative allowed in dev).

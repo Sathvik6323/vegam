@@ -2,6 +2,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import ExercisePlayer from '../components/exercises/ExercisePlayer';
+import LessonIntro from '../components/LessonIntro';
 import { listChapters, getChapter, saveCard, getCard, cardKey, logAttempt, getSetting, setSetting } from '../lib/db';
 import { getWasm } from '../lib/wasm';
 import { updateStreak, todayStr } from '../lib/streak';
@@ -42,7 +43,8 @@ export default function Session() {
   const [score, setScore] = useState(0);
   const [xpTotal, setXpTotal] = useState(0);
   const [results, setResults] = useState<ExerciseResult[]>([]);
-  const [phase, setPhase] = useState<'loading' | 'playing' | 'summary'>('loading');
+  const [phase, setPhase] = useState<'loading' | 'lesson' | 'playing' | 'summary'>('loading');
+  const [lesson, setLesson] = useState<any>(null);
   const [modifiers, setModifiers] = useState({ blindSyntax: false, suddenDeath: false, turboClock: false });
   const [dailyGrid, setDailyGrid] = useState<string[]>([]);
   const [elo, setElo] = useState(1200);
@@ -75,11 +77,13 @@ export default function Session() {
         }
 
         let q: any[] = [];
+        let loadedLesson: any = null;
         if (mode === 'chapter') {
           const ch = await getChapter(chapterKey);
           if (!ch) throw new Error('chapter not found');
           const parsed = parseChapter(ch.json);
           q = parsed.exercises.map((ex: any) => ({ repo_id: ch.repo_id, chapter_id: ch.chapter_id, exercise: ex, chapter: ch }));
+          loadedLesson = parsed.lesson || null;
         } else if (mode === 'rush') {
           q = [...allExs].sort((a, b) => a.exercise.elo - b.exercise.elo);
         } else if (mode === 'daily') {
@@ -111,7 +115,8 @@ export default function Session() {
         }
 
         setQueue(q);
-        setPhase('playing');
+        setLesson(loadedLesson);
+        setPhase(mode === 'chapter' && loadedLesson ? 'lesson' : 'playing');
         startedAt.current = Date.now();
       } catch (e: any) {
         setError(e.message || 'failed to load');
@@ -237,6 +242,10 @@ export default function Session() {
 
   if (phase === 'loading') {
     return <div className="p-8 text-slate-300">{error ? `Error: ${error}` : 'Loading…'}</div>;
+  }
+
+  if (phase === 'lesson') {
+    return <LessonIntro lesson={lesson} onStart={() => { setPhase('playing'); startedAt.current = Date.now(); }} />;
   }
 
   if (phase === 'summary') {

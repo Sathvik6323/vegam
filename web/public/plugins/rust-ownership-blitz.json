@@ -5,7 +5,32 @@
     "category": "Languages",
     "difficulty": "Advanced",
     "estimated_minutes": 5,
-    "tags": ["rust", "ownership", "borrowing"]
+    "tags": [
+      "rust",
+      "ownership",
+      "borrowing"
+    ]
+  },
+  "lesson": {
+    "title": "Rust Ownership Essentials",
+    "objective": "Understand moves, borrowing, and lifetimes well enough to predict whether Rust code compiles.",
+    "concepts": [
+      {
+        "title": "Each value has an owner",
+        "body": "A value has exactly one owner at a time. Assigning it moves ownership unless the type implements Copy.",
+        "example": "let b = a; // a is moved"
+      },
+      {
+        "title": "Borrow without moving",
+        "body": "References let you use a value without taking ownership. Multiple immutable borrows are allowed; one mutable borrow excludes others.",
+        "example": "let r = &s;"
+      },
+      {
+        "title": "Lifetimes connect references",
+        "body": "Rust checks that references never outlive the data they point to.",
+        "example": "fn longest(s: &str) -> &str must relate inputs and output lifetimes."
+      }
+    ]
   },
   "exercises": [
     {
@@ -14,11 +39,16 @@
       "prompt": "Which line fails to compile due to borrow checker?",
       "language": "rust",
       "code": "let mut v = vec![1,2,3];\nlet r = &v;\nv.push(4);\nprintln!(\"{:?}\", r);",
-      "buggy_line_numbers": [3],
+      "buggy_line_numbers": [
+        3
+      ],
       "time_limit_sec": 20,
       "elo": 1250,
       "explanation": "push may reallocate, invalidating r; borrow checker rejects.",
-      "tags": ["rust", "ownership"]
+      "tags": [
+        "rust",
+        "ownership"
+      ]
     },
     {
       "id": "rust-002",
@@ -26,12 +56,20 @@
       "prompt": "Does this compile?",
       "language": "rust",
       "code": "let s = String::from(\"hi\");\nlet t = s;\nprintln!(\"{}\", s);",
-      "options": ["Yes", "No - use after move", "No - borrow", "No - lifetime"],
+      "options": [
+        "Yes",
+        "No - use after move",
+        "No - borrow",
+        "No - lifetime"
+      ],
       "correct_index": 1,
       "time_limit_sec": 15,
       "elo": 1100,
       "explanation": "s is moved into t; using s after move is an error.",
-      "tags": ["rust", "ownership"]
+      "tags": [
+        "rust",
+        "ownership"
+      ]
     },
     {
       "id": "rust-003",
@@ -39,24 +77,43 @@
       "prompt": "Complete the borrow.",
       "language": "rust",
       "template": "let r = {{0}} v;",
-      "blanks": ["&"],
-      "decoys": ["&mut", "mut", "*"],
+      "blanks": [
+        "&"
+      ],
+      "decoys": [
+        "&mut",
+        "mut",
+        "*"
+      ],
       "time_limit_sec": 15,
       "elo": 900,
       "explanation": "Immutable borrow uses &.",
-      "tags": ["rust", "borrowing"]
+      "tags": [
+        "rust",
+        "borrowing"
+      ]
     },
     {
       "id": "rust-004",
       "pattern": "parsons_order",
       "prompt": "Order to safely mutate via mutable borrow.",
       "language": "rust",
-      "lines": ["let mut v = vec![1];", "let r = &mut v;", "r.push(2);", "println!(\"{:?}\", v);"],
-      "distractors": ["let r = &v;"],
+      "lines": [
+        "let mut v = vec![1];",
+        "let r = &mut v;",
+        "r.push(2);",
+        "println!(\"{:?}\", v);"
+      ],
+      "distractors": [
+        "let r = &v;"
+      ],
       "time_limit_sec": 25,
       "elo": 1200,
       "explanation": "Mutable borrow then use; immutable borrow distractor would conflict.",
-      "tags": ["rust", "borrowing"]
+      "tags": [
+        "rust",
+        "borrowing"
+      ]
     },
     {
       "id": "rust-005",
@@ -64,11 +121,16 @@
       "prompt": "Which line has a dangling reference?",
       "language": "rust",
       "code": "fn dangle() -> &String {\n    let s = String::from(\"hi\");\n    &s\n}",
-      "buggy_line_numbers": [3],
+      "buggy_line_numbers": [
+        3
+      ],
       "time_limit_sec": 20,
       "elo": 1200,
       "explanation": "Returning reference to local that is dropped; lifetime error.",
-      "tags": ["rust", "ownership"]
+      "tags": [
+        "rust",
+        "ownership"
+      ]
     },
     {
       "id": "rust-006",
@@ -76,12 +138,19 @@
       "prompt": "Result of using ? on Ok(5)?",
       "language": "rust",
       "code": "fn f() -> Result<i32, E> { Ok(5)? }",
-      "options": ["5", "Err", "compile error", "panic"],
+      "options": [
+        "5",
+        "Err",
+        "compile error",
+        "panic"
+      ],
       "correct_index": 0,
       "time_limit_sec": 15,
       "elo": 1000,
       "explanation": "? unwraps Ok to 5.",
-      "tags": ["rust"]
+      "tags": [
+        "rust"
+      ]
     },
     {
       "id": "rust-007",
@@ -89,27 +158,48 @@
       "prompt": "Complete the lifetime annotation.",
       "language": "rust",
       "template": "fn longest<'{{0}}> (x: &'a str, y: &'a str) -> &'a str",
-      "blanks": ["a"],
-      "decoys": ["b", "static", "T"],
+      "blanks": [
+        "a"
+      ],
+      "decoys": [
+        "b",
+        "static",
+        "T"
+      ],
       "time_limit_sec": 20,
       "elo": 1250,
       "explanation": "Lifetime parameter named 'a.",
-      "tags": ["rust", "lifetime"]
+      "tags": [
+        "rust",
+        "lifetime"
+      ]
     },
     {
       "id": "rust-008",
       "pattern": "architecture_tradeoff",
       "scenario": "Need shared mutable state across threads safely.",
-      "constraints": ["thread-safe", "mutable"],
+      "constraints": [
+        "thread-safe",
+        "mutable"
+      ],
       "options": [
-        { "label": "Rc<RefCell<T>>", "detail": "Not Send/Sync; unsafe across threads." },
-        { "label": "Arc<Mutex<T>>", "detail": "Thread-safe shared mutable state." }
+        {
+          "label": "Rc<RefCell<T>>",
+          "detail": "Not Send/Sync; unsafe across threads."
+        },
+        {
+          "label": "Arc<Mutex<T>>",
+          "detail": "Thread-safe shared mutable state."
+        }
       ],
       "correct_index": 1,
       "time_limit_sec": 20,
       "elo": 1200,
       "explanation": "Arc<Mutex<T>> provides thread-safe shared mutability.",
-      "tags": ["rust", "concurrency"]
+      "tags": [
+        "rust",
+        "concurrency"
+      ]
     },
     {
       "id": "rust-009",
@@ -117,11 +207,16 @@
       "prompt": "Which line mutates while borrowed?",
       "language": "rust",
       "code": "let mut s = String::from(\"hi\");\nlet r = &s;\ns.push_str(\"!\");\nprintln!(\"{}\", r);",
-      "buggy_line_numbers": [3],
+      "buggy_line_numbers": [
+        3
+      ],
       "time_limit_sec": 20,
       "elo": 1150,
       "explanation": "Cannot mutate s while immutable borrow r is live.",
-      "tags": ["rust", "borrowing"]
+      "tags": [
+        "rust",
+        "borrowing"
+      ]
     },
     {
       "id": "rust-010",
@@ -129,12 +224,19 @@
       "prompt": "What does Option::unwrap_or do on None?",
       "language": "rust",
       "code": "let x: Option<i32> = None;\nlet y = x.unwrap_or(0);",
-      "options": ["panics", "returns 0", "returns None", "compile error"],
+      "options": [
+        "panics",
+        "returns 0",
+        "returns None",
+        "compile error"
+      ],
       "correct_index": 1,
       "time_limit_sec": 15,
       "elo": 950,
       "explanation": "unwrap_or returns the default on None.",
-      "tags": ["rust"]
+      "tags": [
+        "rust"
+      ]
     }
   ]
 }

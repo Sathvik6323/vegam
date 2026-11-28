@@ -1,15 +1,257 @@
 {
-  "meta": { "id": "senior-system-design", "title": "Senior System Design", "category": "System Design", "difficulty": "Advanced", "estimated_minutes": 12, "tags": ["system-design", "scalability"], "concept_tag": "system-design" },
+  "meta": {
+    "id": "senior-system-design",
+    "title": "Senior System Design",
+    "category": "System Design",
+    "difficulty": "Advanced",
+    "estimated_minutes": 12,
+    "tags": [
+      "system-design",
+      "scalability"
+    ],
+    "concept_tag": "system-design"
+  },
+  "lesson": {
+    "title": "Senior System Design",
+    "objective": "Defend architecture choices under scale, reliability, and operational pressure.",
+    "concepts": [
+      {
+        "title": "Design for failure",
+        "body": "Assume network calls, disks, and dependencies fail. Add timeouts, retries with jitter, and graceful degradation.",
+        "example": "Fall back to cached recommendations if the service times out."
+      },
+      {
+        "title": "Partition deliberately",
+        "body": "Sharding spreads load but complicates cross-shard queries and rebalancing. Choose a key that matches access patterns.",
+        "example": "Shard by tenant_id for tenant-isolated workloads."
+      },
+      {
+        "title": "Observe before optimizing",
+        "body": "Instrument latency, saturation, and errors. Optimization without measurement usually targets the wrong bottleneck.",
+        "example": "p99 latency, queue depth, error rate"
+      }
+    ]
+  },
   "exercises": [
-    { "id": "ssd-001", "pattern": "parsons_order", "prompt": "Order the steps to design a URL shortener.", "language": "text", "lines": ["Define functional requirements", "Estimate scale and QPS", "Design data model", "Choose storage (SQL vs NoSQL)", "Add caching layer", "Plan for high availability"], "distractors": ["Pick a framework", "Write unit tests"], "time_limit_sec": 40, "elo": 1200, "explanation": "Start from requirements, then scale, data model, storage, caching, HA.", "tags": ["system-design"] },
-    { "id": "ssd-002", "pattern": "spot_the_bug", "prompt": "Spot the flaw in this caching strategy.", "language": "python", "code": "def get_user(id):\n    val = cache.get(id)\n    if val is None:\n        val = db.query(id)\n        cache.set(id, val)\n    return val", "buggy_line_numbers": [4], "time_limit_sec": 25, "elo": 1150, "explanation": "Cache stampede: concurrent misses all hit DB. Use lock/single-flight.", "tags": ["caching"] },
-    { "id": "ssd-003", "pattern": "output_blitz", "prompt": "Which DB is best for append-heavy time-series logs?", "language": "text", "code": "", "options": ["PostgreSQL", "Cassandra", "Redis", "SQLite"], "correct_index": 1, "time_limit_sec": 15, "elo": 1100, "explanation": "Cassandra excels at high write throughput time-series.", "tags": ["databases"] },
-    { "id": "ssd-004", "pattern": "fill_blank", "prompt": "Fill the CAP theorem trade-off.", "language": "text", "template": "A distributed system can guarantee at most two of: {{0}}, {{1}}, {{2}}.", "blanks": ["Consistency", "Availability", "Partition tolerance"], "decoys": ["Durability"], "time_limit_sec": 20, "elo": 1000, "explanation": "CAP theorem.", "tags": ["cap"] },
-    { "id": "ssd-005", "pattern": "architecture_tradeoff", "scenario": "You need ordered processing at very high throughput.", "constraints": ["1M events/sec", "ordered", "durable"], "options": [{ "label": "Kafka", "detail": "Partitioned, ordered within partition, durable" }, { "label": "RabbitMQ", "detail": "Lower throughput, flexible routing" }, { "label": "SQS", "detail": "Managed, no strict ordering (FIFO limited)" }], "correct_index": 0, "time_limit_sec": 30, "elo": 1250, "explanation": "Kafka fits high-throughput ordered durable streams.", "tags": ["messaging"] },
-    { "id": "ssd-006", "pattern": "parsons_order", "prompt": "Order the rate-limiter token bucket flow.", "language": "text", "lines": ["Receive request", "Check token count", "If token available, decrement", "Forward request", "Else return 429"], "distractors": ["Log to disk"], "time_limit_sec": 30, "elo": 1100, "explanation": "Token bucket flow.", "tags": ["rate-limiting"] },
-    { "id": "ssd-007", "pattern": "spot_the_bug", "prompt": "Find the concurrency bug.", "language": "python", "code": "counter = 0\ndef inc():\n    global counter\n    counter += 1", "buggy_line_numbers": [3], "time_limit_sec": 20, "elo": 1050, "explanation": "Non-atomic read-modify-write; needs lock/atomic.", "tags": ["concurrency"] },
-    { "id": "ssd-008", "pattern": "output_blitz", "prompt": "Best consistency model for a bank transfer?", "language": "text", "code": "", "options": ["Eventual consistency", "Strong consistency", "Causal consistency", "Read-your-writes"], "correct_index": 1, "time_limit_sec": 15, "elo": 1000, "explanation": "Bank transfers need strong consistency.", "tags": ["consistency"] },
-    { "id": "ssd-009", "pattern": "fill_blank", "prompt": "Complete the load balancer algorithm.", "language": "text", "template": "{{0}} picks the server with fewest active connections.", "blanks": ["Least connections"], "decoys": ["Round robin"], "time_limit_sec": 20, "elo": 950, "explanation": "Least-connections algorithm.", "tags": ["load-balancing"] },
-    { "id": "ssd-010", "pattern": "architecture_tradeoff", "scenario": "Profile reads vastly outnumber writes.", "constraints": ["Read-heavy", "Low latency", "Eventual OK"], "options": [{ "label": "CQRS + read replica", "detail": "Separate read/write models" }, { "label": "Single primary", "detail": "Simple but read bottleneck" }, { "label": "Write-through cache only", "detail": "Cache helps but no scaling" }], "correct_index": 0, "time_limit_sec": 30, "elo": 1200, "explanation": "CQRS with read replicas scales reads.", "tags": ["cqrs"] }
+    {
+      "id": "ssd-001",
+      "pattern": "parsons_order",
+      "prompt": "Order the steps to design a URL shortener.",
+      "language": "text",
+      "lines": [
+        "Define functional requirements",
+        "Estimate scale and QPS",
+        "Design data model",
+        "Choose storage (SQL vs NoSQL)",
+        "Add caching layer",
+        "Plan for high availability"
+      ],
+      "distractors": [
+        "Pick a framework",
+        "Write unit tests"
+      ],
+      "time_limit_sec": 40,
+      "elo": 1200,
+      "explanation": "Start from requirements, then scale, data model, storage, caching, HA.",
+      "tags": [
+        "system-design"
+      ]
+    },
+    {
+      "id": "ssd-002",
+      "pattern": "spot_the_bug",
+      "prompt": "Spot the flaw in this caching strategy.",
+      "language": "python",
+      "code": "def get_user(id):\n    val = cache.get(id)\n    if val is None:\n        val = db.query(id)\n        cache.set(id, val)\n    return val",
+      "buggy_line_numbers": [
+        4
+      ],
+      "time_limit_sec": 25,
+      "elo": 1150,
+      "explanation": "Cache stampede: concurrent misses all hit DB. Use lock/single-flight.",
+      "tags": [
+        "caching"
+      ]
+    },
+    {
+      "id": "ssd-003",
+      "pattern": "output_blitz",
+      "prompt": "Which DB is best for append-heavy time-series logs?",
+      "language": "text",
+      "code": "",
+      "options": [
+        "PostgreSQL",
+        "Cassandra",
+        "Redis",
+        "SQLite"
+      ],
+      "correct_index": 1,
+      "time_limit_sec": 15,
+      "elo": 1100,
+      "explanation": "Cassandra excels at high write throughput time-series.",
+      "tags": [
+        "databases"
+      ]
+    },
+    {
+      "id": "ssd-004",
+      "pattern": "fill_blank",
+      "prompt": "Fill the CAP theorem trade-off.",
+      "language": "text",
+      "template": "A distributed system can guarantee at most two of: {{0}}, {{1}}, {{2}}.",
+      "blanks": [
+        "Consistency",
+        "Availability",
+        "Partition tolerance"
+      ],
+      "decoys": [
+        "Durability"
+      ],
+      "time_limit_sec": 20,
+      "elo": 1000,
+      "explanation": "CAP theorem.",
+      "tags": [
+        "cap"
+      ]
+    },
+    {
+      "id": "ssd-005",
+      "pattern": "architecture_tradeoff",
+      "scenario": "You need ordered processing at very high throughput.",
+      "constraints": [
+        "1M events/sec",
+        "ordered",
+        "durable"
+      ],
+      "options": [
+        {
+          "label": "Kafka",
+          "detail": "Partitioned, ordered within partition, durable"
+        },
+        {
+          "label": "RabbitMQ",
+          "detail": "Lower throughput, flexible routing"
+        },
+        {
+          "label": "SQS",
+          "detail": "Managed, no strict ordering (FIFO limited)"
+        }
+      ],
+      "correct_index": 0,
+      "time_limit_sec": 30,
+      "elo": 1250,
+      "explanation": "Kafka fits high-throughput ordered durable streams.",
+      "tags": [
+        "messaging"
+      ]
+    },
+    {
+      "id": "ssd-006",
+      "pattern": "parsons_order",
+      "prompt": "Order the rate-limiter token bucket flow.",
+      "language": "text",
+      "lines": [
+        "Receive request",
+        "Check token count",
+        "If token available, decrement",
+        "Forward request",
+        "Else return 429"
+      ],
+      "distractors": [
+        "Log to disk"
+      ],
+      "time_limit_sec": 30,
+      "elo": 1100,
+      "explanation": "Token bucket flow.",
+      "tags": [
+        "rate-limiting"
+      ]
+    },
+    {
+      "id": "ssd-007",
+      "pattern": "spot_the_bug",
+      "prompt": "Find the concurrency bug.",
+      "language": "python",
+      "code": "counter = 0\ndef inc():\n    global counter\n    counter += 1",
+      "buggy_line_numbers": [
+        3
+      ],
+      "time_limit_sec": 20,
+      "elo": 1050,
+      "explanation": "Non-atomic read-modify-write; needs lock/atomic.",
+      "tags": [
+        "concurrency"
+      ]
+    },
+    {
+      "id": "ssd-008",
+      "pattern": "output_blitz",
+      "prompt": "Best consistency model for a bank transfer?",
+      "language": "text",
+      "code": "",
+      "options": [
+        "Eventual consistency",
+        "Strong consistency",
+        "Causal consistency",
+        "Read-your-writes"
+      ],
+      "correct_index": 1,
+      "time_limit_sec": 15,
+      "elo": 1000,
+      "explanation": "Bank transfers need strong consistency.",
+      "tags": [
+        "consistency"
+      ]
+    },
+    {
+      "id": "ssd-009",
+      "pattern": "fill_blank",
+      "prompt": "Complete the load balancer algorithm.",
+      "language": "text",
+      "template": "{{0}} picks the server with fewest active connections.",
+      "blanks": [
+        "Least connections"
+      ],
+      "decoys": [
+        "Round robin"
+      ],
+      "time_limit_sec": 20,
+      "elo": 950,
+      "explanation": "Least-connections algorithm.",
+      "tags": [
+        "load-balancing"
+      ]
+    },
+    {
+      "id": "ssd-010",
+      "pattern": "architecture_tradeoff",
+      "scenario": "Profile reads vastly outnumber writes.",
+      "constraints": [
+        "Read-heavy",
+        "Low latency",
+        "Eventual OK"
+      ],
+      "options": [
+        {
+          "label": "CQRS + read replica",
+          "detail": "Separate read/write models"
+        },
+        {
+          "label": "Single primary",
+          "detail": "Simple but read bottleneck"
+        },
+        {
+          "label": "Write-through cache only",
+          "detail": "Cache helps but no scaling"
+        }
+      ],
+      "correct_index": 0,
+      "time_limit_sec": 30,
+      "elo": 1200,
+      "explanation": "CQRS with read replicas scales reads.",
+      "tags": [
+        "cqrs"
+      ]
+    }
   ]
 }

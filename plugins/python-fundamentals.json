@@ -1,15 +1,242 @@
 {
-  "meta": { "id": "python-fundamentals", "title": "Python Fundamentals", "category": "Python", "difficulty": "Beginner", "estimated_minutes": 12, "tags": ["python", "basics"], "concept_tag": "python-basics" },
+  "meta": {
+    "id": "python-fundamentals",
+    "title": "Python Fundamentals",
+    "category": "Python",
+    "difficulty": "Beginner",
+    "estimated_minutes": 12,
+    "tags": [
+      "python",
+      "basics"
+    ],
+    "concept_tag": "python-basics"
+  },
+  "lesson": {
+    "title": "Python Fundamentals",
+    "objective": "Build fluency with Python values, collections, functions, and common runtime mistakes.",
+    "concepts": [
+      {
+        "title": "Objects and references",
+        "body": "Variables reference objects. Rebinding a name and mutating an object are different operations.",
+        "example": "items.append(x) mutates; items = items + [x] rebinds."
+      },
+      {
+        "title": "Lists vs tuples",
+        "body": "Lists are mutable ordered collections. Tuples are immutable ordered collections and can be dictionary keys when their contents are hashable.",
+        "example": "(1, 2) is immutable; [1, 2] can change."
+      },
+      {
+        "title": "Scope and errors",
+        "body": "Python resolves names locally, then enclosing scope, then module/global, then builtins. Explicit errors are easier to debug than silent surprises.",
+        "example": "Use try/except with specific exception types."
+      }
+    ]
+  },
   "exercises": [
-    { "id": "py-001", "pattern": "output_blitz", "prompt": "What is the type of 3.14?", "language": "python", "code": "type(3.14)", "options": ["int", "float", "str", "bool"], "correct_index": 1, "time_limit_sec": 15, "elo": 900, "explanation": "3.14 is a float.", "tags": ["types"] },
-    { "id": "py-002", "pattern": "fill_blank", "prompt": "Fill the list comprehension.", "language": "python", "template": "[x*2 for x in range(3)] == {{0}}", "blanks": ["[0, 2, 4]"], "decoys": ["[0,1,2]"], "time_limit_sec": 20, "elo": 1000, "explanation": "Doubles 0,1,2.", "tags": ["comprehensions"] },
-    { "id": "py-003", "pattern": "spot_the_bug", "prompt": "Find the bug.", "language": "python", "code": "def add_item(item, lst=[]):\n    lst.append(item)\n    return lst", "buggy_line_numbers": [1], "time_limit_sec": 20, "elo": 1050, "explanation": "Mutable default argument; use None.", "tags": ["defaults"] },
-    { "id": "py-004", "pattern": "parsons_order", "prompt": "Order reading a file safely.", "language": "python", "lines": ["open file with 'with'", "read contents", "process data", "close (automatic)"], "distractors": ["os.remove file"], "time_limit_sec": 25, "elo": 950, "explanation": "Use context manager.", "tags": ["files"] },
-    { "id": "py-005", "pattern": "output_blitz", "prompt": "Result of bool('')?", "language": "python", "code": "bool('')", "options": ["True", "False", "None", "Error"], "correct_index": 1, "time_limit_sec": 15, "elo": 900, "explanation": "Empty string is falsy.", "tags": ["truthiness"] },
-    { "id": "py-006", "pattern": "fill_blank", "prompt": "Fill the dict method.", "language": "python", "template": "d.get('k', {{0}})", "blanks": ["'default'"], "decoys": ["None"], "time_limit_sec": 15, "elo": 900, "explanation": "get with default.", "tags": ["dicts"] },
-    { "id": "py-007", "pattern": "output_blitz", "prompt": "Does the else run when break triggers?", "language": "python", "code": "for i in range(5):\n    if i == 3: break\nelse: print('done')", "options": ["Yes", "No", "Error", "Depends"], "correct_index": 1, "time_limit_sec": 20, "elo": 1000, "explanation": "else skipped when break triggers.", "tags": ["loops"] },
-    { "id": "py-008", "pattern": "architecture_tradeoff", "scenario": "Need fast membership checks.", "constraints": ["O(1) lookup", "Unordered OK", "Hashable items"], "options": [{ "label": "set", "detail": "Hash-based, O(1)" }, { "label": "list", "detail": "O(n) scan" }, { "label": "tuple", "detail": "O(n) scan" }], "correct_index": 0, "time_limit_sec": 20, "elo": 950, "explanation": "set gives O(1) membership.", "tags": ["data-structures"] },
-    { "id": "py-009", "pattern": "output_blitz", "prompt": "What is len({'a':1,'b':2})?", "language": "python", "code": "len({'a':1,'b':2})", "options": ["1", "2", "4", "Error"], "correct_index": 1, "time_limit_sec": 15, "elo": 900, "explanation": "Two keys.", "tags": ["dicts"] },
-    { "id": "py-010", "pattern": "fill_blank", "prompt": "Fill the lambda.", "language": "python", "template": "sorted(items, key=lambda x: x[{{0}}])", "blanks": ["1"], "decoys": ["0"], "time_limit_sec": 20, "elo": 1000, "explanation": "Sort by second element.", "tags": ["lambdas"] }
+    {
+      "id": "py-001",
+      "pattern": "output_blitz",
+      "prompt": "What is the type of 3.14?",
+      "language": "python",
+      "code": "type(3.14)",
+      "options": [
+        "int",
+        "float",
+        "str",
+        "bool"
+      ],
+      "correct_index": 1,
+      "time_limit_sec": 15,
+      "elo": 900,
+      "explanation": "3.14 is a float.",
+      "tags": [
+        "types"
+      ]
+    },
+    {
+      "id": "py-002",
+      "pattern": "fill_blank",
+      "prompt": "Fill the list comprehension.",
+      "language": "python",
+      "template": "[x*2 for x in range(3)] == {{0}}",
+      "blanks": [
+        "[0, 2, 4]"
+      ],
+      "decoys": [
+        "[0,1,2]"
+      ],
+      "time_limit_sec": 20,
+      "elo": 1000,
+      "explanation": "Doubles 0,1,2.",
+      "tags": [
+        "comprehensions"
+      ]
+    },
+    {
+      "id": "py-003",
+      "pattern": "spot_the_bug",
+      "prompt": "Find the bug.",
+      "language": "python",
+      "code": "def add_item(item, lst=[]):\n    lst.append(item)\n    return lst",
+      "buggy_line_numbers": [
+        1
+      ],
+      "time_limit_sec": 20,
+      "elo": 1050,
+      "explanation": "Mutable default argument; use None.",
+      "tags": [
+        "defaults"
+      ]
+    },
+    {
+      "id": "py-004",
+      "pattern": "parsons_order",
+      "prompt": "Order reading a file safely.",
+      "language": "python",
+      "lines": [
+        "open file with 'with'",
+        "read contents",
+        "process data",
+        "close (automatic)"
+      ],
+      "distractors": [
+        "os.remove file"
+      ],
+      "time_limit_sec": 25,
+      "elo": 950,
+      "explanation": "Use context manager.",
+      "tags": [
+        "files"
+      ]
+    },
+    {
+      "id": "py-005",
+      "pattern": "output_blitz",
+      "prompt": "Result of bool('')?",
+      "language": "python",
+      "code": "bool('')",
+      "options": [
+        "True",
+        "False",
+        "None",
+        "Error"
+      ],
+      "correct_index": 1,
+      "time_limit_sec": 15,
+      "elo": 900,
+      "explanation": "Empty string is falsy.",
+      "tags": [
+        "truthiness"
+      ]
+    },
+    {
+      "id": "py-006",
+      "pattern": "fill_blank",
+      "prompt": "Fill the dict method.",
+      "language": "python",
+      "template": "d.get('k', {{0}})",
+      "blanks": [
+        "'default'"
+      ],
+      "decoys": [
+        "None"
+      ],
+      "time_limit_sec": 15,
+      "elo": 900,
+      "explanation": "get with default.",
+      "tags": [
+        "dicts"
+      ]
+    },
+    {
+      "id": "py-007",
+      "pattern": "output_blitz",
+      "prompt": "Does the else run when break triggers?",
+      "language": "python",
+      "code": "for i in range(5):\n    if i == 3: break\nelse: print('done')",
+      "options": [
+        "Yes",
+        "No",
+        "Error",
+        "Depends"
+      ],
+      "correct_index": 1,
+      "time_limit_sec": 20,
+      "elo": 1000,
+      "explanation": "else skipped when break triggers.",
+      "tags": [
+        "loops"
+      ]
+    },
+    {
+      "id": "py-008",
+      "pattern": "architecture_tradeoff",
+      "scenario": "Need fast membership checks.",
+      "constraints": [
+        "O(1) lookup",
+        "Unordered OK",
+        "Hashable items"
+      ],
+      "options": [
+        {
+          "label": "set",
+          "detail": "Hash-based, O(1)"
+        },
+        {
+          "label": "list",
+          "detail": "O(n) scan"
+        },
+        {
+          "label": "tuple",
+          "detail": "O(n) scan"
+        }
+      ],
+      "correct_index": 0,
+      "time_limit_sec": 20,
+      "elo": 950,
+      "explanation": "set gives O(1) membership.",
+      "tags": [
+        "data-structures"
+      ]
+    },
+    {
+      "id": "py-009",
+      "pattern": "output_blitz",
+      "prompt": "What is len({'a':1,'b':2})?",
+      "language": "python",
+      "code": "len({'a':1,'b':2})",
+      "options": [
+        "1",
+        "2",
+        "4",
+        "Error"
+      ],
+      "correct_index": 1,
+      "time_limit_sec": 15,
+      "elo": 900,
+      "explanation": "Two keys.",
+      "tags": [
+        "dicts"
+      ]
+    },
+    {
+      "id": "py-010",
+      "pattern": "fill_blank",
+      "prompt": "Fill the lambda.",
+      "language": "python",
+      "template": "sorted(items, key=lambda x: x[{{0}}])",
+      "blanks": [
+        "1"
+      ],
+      "decoys": [
+        "0"
+      ],
+      "time_limit_sec": 20,
+      "elo": 1000,
+      "explanation": "Sort by second element.",
+      "tags": [
+        "lambdas"
+      ]
+    }
   ]
 }

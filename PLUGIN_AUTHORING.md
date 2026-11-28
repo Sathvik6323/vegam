@@ -16,6 +16,23 @@ A cartridge repo is a static folder with `index.json` + chapter JSON files.
 }
 ```
 
+## Chapter structure (lesson first)
+Every chapter MUST teach concepts before asking questions. The Rust validator rejects chapters missing `lesson`.
+```json
+{
+  "meta": { "id":"ch1", "title":"Chapter 1", "category":"X", "difficulty":"Beginner", "estimated_minutes":5, "tags":[] },
+  "lesson": {
+    "title":"Key ideas",
+    "objective":"What the learner should understand",
+    "concepts": [
+      { "title":"Concept", "body":"Short explanation", "example":"Optional code or example" }
+    ]
+  },
+  "exercises": []
+}
+```
+Use 1–10 concepts per lesson. Keep bodies clear, concrete, and under 2,000 characters.
+
 ## Exercise patterns (5)
 
 ### parsons_order

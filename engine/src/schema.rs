@@ -118,8 +118,27 @@ pub struct ChapterMeta {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct LessonConcept {
+    pub title: String,
+    pub body: String,
+    #[serde(default)]
+    pub example: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Lesson {
+    pub title: String,
+    pub objective: String,
+    pub concepts: Vec<LessonConcept>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
 pub struct Chapter {
     pub meta: ChapterMeta,
+    pub lesson: Lesson,
     pub exercises: Vec<Exercise>,
 }
 
@@ -127,6 +146,20 @@ impl Chapter {
     pub fn validate(&self) -> Result<(), String> {
         check_str(&self.meta.id, "chapter meta.id", 128)?;
         check_str(&self.meta.title, "chapter title", 200)?;
+        check_str(&self.lesson.title, "lesson title", 200)?;
+        check_str(&self.lesson.objective, "lesson objective", MAX_PROMPT)?;
+        if self.lesson.concepts.is_empty() || self.lesson.concepts.len() > 10 {
+            return Err("lesson concepts must have 1-10 entries".into());
+        }
+        for c in &self.lesson.concepts {
+            check_str(&c.title, "concept title", 200)?;
+            check_str(&c.body, "concept body", MAX_PROMPT)?;
+            if let Some(ex) = &c.example {
+                if !ex.trim().is_empty() {
+                    check_str(ex, "concept example", MAX_CODE)?;
+                }
+            }
+        }
         if self.exercises.is_empty() {
             return Err("chapter must contain at least one exercise".into());
         }
@@ -429,5 +462,34 @@ impl ArchitectureTradeoff {
             return Err("too many tags".into());
         }
         Ok(())
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const EX: &str = r#"{
+        "id":"o1","pattern":"output_blitz","prompt":"Output?","language":"python",
+        "code":"print(1)","options":["1","2"],"correct_index":0,"time_limit_sec":20,
+        "elo":1000,"explanation":"1"
+    }"#;
+
+    #[test]
+    fn chapter_requires_lesson() {
+        let json = format!(
+            r#"{{"meta":{{"id":"c","title":"C","category":"X","difficulty":"Beginner","estimated_minutes":5}},"exercises":[{}]}}"#,
+            EX
+        );
+        assert!(serde_json::from_str::<Chapter>(&json).is_err());
+    }
+
+    #[test]
+    fn chapter_with_lesson_and_exercise_validates() {
+        let json = format!(
+            r#"{{"meta":{{"id":"c","title":"C","category":"X","difficulty":"Beginner","estimated_minutes":5}},"lesson":{{"title":"Learn","objective":"Understand","concepts":[{{"title":"T","body":"B"}}]}},"exercises":[{}]}}"#,
+            EX
+        );
+        let ch: Chapter = serde_json::from_str(&json).unwrap();
+        assert!(ch.validate().is_ok());
     }
 }
