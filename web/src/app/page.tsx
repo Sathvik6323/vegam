@@ -34,12 +34,13 @@ export default function Home() {
   useEffect(() => { refresh(); }, []);
 
   const handleInstall = async () => {
+    setMsg('Installing…');
     try {
       await installRepo(repoUrl);
-      setMsg('Installed');
+      setMsg('Installed successfully');
       setRepoUrl('');
       await refresh();
-    } catch (e: any) { setMsg(e.message || 'install failed'); }
+    } catch (e: any) { setMsg('Error: ' + (e?.message || e)); console.error(e); }
   };
 
   const handleBackupExport = async () => {
