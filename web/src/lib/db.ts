@@ -1,0 +1,341 @@
+import { openDB, type IDBPDatabase } from 'idb';
+import { getWasm } from './wasm';
+
+const DB_NAME = 'vyuha';
+const DB_VERSION = 1;
+
+export interface RepoRecord {
+  repo_id: string;
+  name: string;
+  author: string;
+  version: string;
+  description: string;
+  manifestUrl: string;
+  installedAt: number;
+  updatedAt: number;
+}
+
+export interface ChapterRecord {
+  key: string; // repo_id:chapter_id
+  repo_id: string;
+  chapter_id: string;
+  title: string;
+  category: string;
+  difficulty: string;
+  estimated_minutes: number;
+  version: string;
+  tags: string[];
+  json: string; // cached chapter JSON
+  installedAt: number;
+  updatedAt: number;
+}
+
+export interface CardRecord {
+  key: string; // repo_id:chapter_id:exercise_id
+  repo_id: string;
+  chapter_id: string;
+  exercise_id: string;
+  fsrs: any;
+  updatedAt: number;
+}
+
+export interface AttemptRecord {
+  id?: number;
+  key: string;
+  repo_id: string;
+  chapter_id: string;
+  exercise_id: string;
+  correct: boolean;
+  elapsed_ms: number;
+  rating: number;
+  timestamp: number;
+}
+
+export interface SettingsRecord {
+  key: string;
+  value: any;
+}
+
+export function resetDbForTests() {
+  dbPromise = null;
+}
+const MAX_PAYLOAD = 2 * 1024 * 1024;
+
+function assertSafeUrl(url: string) {
+  if (url.startsWith('/')) return;
+  if (url.startsWith('http://localhost') || url.startsWith('http://127.0.0.1')) return;
+  if (!url.startsWith('https://')) throw new Error('remote repo URLs must use https://');
+}
+
+async function safeFetch(url: string): Promise<string> {
+  assertSafeUrl(url);
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) throw new Error(`fetch failed: ${res.status}`);
+    const cl = res.headers ? res.headers.get('content-length') : null;
+    if (cl && parseInt(cl) > MAX_PAYLOAD) throw new Error('payload too large');
+    const text = await res.text();
+    if (text.length > MAX_PAYLOAD) throw new Error('payload too large');
+    return text;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+let dbPromise: Promise<IDBPDatabase> | null = null;
+
+function sanitize(obj: any): any {
+  if (obj === null || typeof obj !== 'object') return obj;
+  if (Array.isArray(obj)) return obj.map(sanitize);
+  const out: any = {};
+  for (const k of Object.keys(obj)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    out[k] = sanitize(obj[k]);
+  }
+  return out;
+}
+
+export function openDb(): Promise<IDBPDatabase> {
+  if (dbPromise) return dbPromise;
+  dbPromise = openDB(DB_NAME, DB_VERSION, {
+    upgrade(db) {
+      if (!db.objectStoreNames.contains('repos')) {
+        db.createObjectStore('repos', { keyPath: 'repo_id' });
+      }
+      if (!db.objectStoreNames.contains('chapters')) {
+        const s = db.createObjectStore('chapters', { keyPath: 'key' });
+        s.createIndex('by_repo', 'repo_id');
+      }
+      if (!db.objectStoreNames.contains('cards')) {
+        const s = db.createObjectStore('cards', { keyPath: 'key' });
+        s.createIndex('by_repo', 'repo_id');
+      }
+      if (!db.objectStoreNames.contains('attempts')) {
+        const s = db.createObjectStore('attempts', { keyPath: 'id', autoIncrement: true });
+        s.createIndex('by_key', 'key');
+        s.createIndex('by_repo', 'repo_id');
+      }
+      if (!db.objectStoreNames.contains('settings')) {
+        db.createObjectStore('settings', { keyPath: 'key' });
+      }
+      if (!db.objectStoreNames.contains('daily')) {
+        db.createObjectStore('daily', { keyPath: 'date' });
+      }
+    },
+  });
+  return dbPromise;
+}
+
+// ---------- Seeding ----------
+
+export async function seedBundledRepo(): Promise<void> {
+  const db = await openDb();
+  const wasm = await getWasm();
+  const manifestUrl = '/plugins/index.json';
+  // idempotent: skip if already installed with same version
+  const existing = await db.get('repos', 'vyuha-official-core');
+  let manifestText: string;
+  try {
+    manifestText = await safeFetch(manifestUrl);
+  } catch {
+    return;
+  }
+  let manifest: any;
+  try {
+    wasm.validate_manifest(manifestText);
+    manifest = JSON.parse(manifestText);
+  } catch {
+    return;
+  }
+  // If existing and version same, still ensure chapters present (idempotent install)
+  if (existing && existing.version === manifest.version) {
+    // ensure all chapters cached
+    for (const ch of manifest.chapters) {
+      const key = `${manifest.repo_id}:${ch.id}`;
+      const have = await db.get('chapters', key);
+      if (!have) {
+        await installChapter(db, wasm, manifest.repo_id, ch, manifestUrl);
+      }
+    }
+    return;
+  }
+  await installRepoFromManifest(db, wasm, manifest, manifestUrl, existing ? true : false);
+}
+
+async function installChapter(db: IDBPDatabase, wasm: any, repoId: string, ch: any, manifestUrl: string) {
+  const base = manifestUrl.startsWith('http') ? manifestUrl : `${window.location.origin}${manifestUrl.startsWith('/') ? '' : '/'}${manifestUrl}`;
+  const url = new URL(ch.path, base).toString();
+  const text = await safeFetch(url);
+  wasm.validate_chapter(text);
+  const now = Date.now();
+  const rec: ChapterRecord = {
+    key: `${repoId}:${ch.id}`,
+    repo_id: repoId,
+    chapter_id: ch.id,
+    title: ch.title,
+    category: ch.category,
+    difficulty: ch.difficulty,
+    estimated_minutes: ch.estimated_minutes,
+    version: ch.version,
+    tags: ch.tags || [],
+    json: text,
+    installedAt: now,
+    updatedAt: now,
+  };
+  await db.put('chapters', rec);
+}
+
+async function installRepoFromManifest(db: IDBPDatabase, wasm: any, manifest: any, manifestUrl: string, isUpdate: boolean) {
+  const now = Date.now();
+  const repoRec: RepoRecord = {
+    repo_id: manifest.repo_id,
+    name: manifest.name,
+    author: manifest.author,
+    version: manifest.version,
+    description: manifest.description,
+    manifestUrl,
+    installedAt: isUpdate ? (await db.get('repos', manifest.repo_id))?.installedAt ?? now : now,
+    updatedAt: now,
+  };
+  await db.put('repos', repoRec);
+  for (const ch of manifest.chapters) {
+    await installChapter(db, wasm, manifest.repo_id, ch, manifestUrl);
+  }
+}
+
+// ---------- Repo management ----------
+
+export async function installRepo(manifestUrl: string): Promise<string> {
+  const db = await openDb();
+  const wasm = await getWasm();
+  const text = await safeFetch(manifestUrl);
+  wasm.validate_manifest(text);
+  const manifest = sanitize(JSON.parse(text));
+  // check existing version
+  const existing = await db.get('repos', manifest.repo_id);
+  await installRepoFromManifest(db, wasm, manifest, manifestUrl, !!existing);
+  return manifest.repo_id;
+}
+
+export async function updateRepo(repoId: string): Promise<void> {
+  const db = await openDb();
+  const repo = await db.get('repos', repoId);
+  if (!repo) throw new Error('repo not installed');
+  await installRepo(repo.manifestUrl);
+}
+
+export async function deleteRepo(repoId: string): Promise<void> {
+  const db = await openDb();
+  await db.delete('repos', repoId);
+  // delete chapters + cards + attempts for repo
+  const chapters = await db.getAllFromIndex('chapters', 'by_repo', repoId);
+  for (const c of chapters) await db.delete('chapters', c.key);
+  const cards = await db.getAllFromIndex('cards', 'by_repo', repoId);
+  for (const c of cards) await db.delete('cards', c.key);
+  const attempts = await db.getAllFromIndex('attempts', 'by_repo', repoId);
+  for (const a of attempts) if (a.id != null) await db.delete('attempts', a.id);
+}
+
+export async function listRepos(): Promise<RepoRecord[]> {
+  const db = await openDb();
+  return db.getAll('repos');
+}
+
+export async function listChapters(repoId?: string): Promise<ChapterRecord[]> {
+  const db = await openDb();
+  if (repoId) return db.getAllFromIndex('chapters', 'by_repo', repoId);
+  return db.getAll('chapters');
+}
+
+export async function getChapter(key: string): Promise<ChapterRecord | undefined> {
+  const db = await openDb();
+  return db.get('chapters', key);
+}
+
+// ---------- Cards (FSRS) composite key ----------
+
+export function cardKey(repoId: string, chapterId: string, exerciseId: string): string {
+  return `${repoId}:${chapterId}:${exerciseId}`;
+}
+
+export async function getCard(key: string): Promise<CardRecord | undefined> {
+  const db = await openDb();
+  return db.get('cards', key);
+}
+
+export async function saveCard(key: string, repoId: string, chapterId: string, exerciseId: string, fsrs: any): Promise<void> {
+  const db = await openDb();
+  const rec: CardRecord = { key, repo_id: repoId, chapter_id: chapterId, exercise_id: exerciseId, fsrs, updatedAt: Date.now() };
+  await db.put('cards', rec);
+}
+
+export async function getDueCards(nowDays: number): Promise<CardRecord[]> {
+  const db = await openDb();
+  const all = await db.getAll('cards');
+  // due logic handled by caller via fsrs.is_due; return all for filtering
+  return all;
+}
+
+// ---------- Attempts ----------
+
+export async function logAttempt(rec: Omit<AttemptRecord, 'id'>): Promise<void> {
+  const db = await openDb();
+  await db.add('attempts', rec as AttemptRecord);
+}
+
+// ---------- Settings ----------
+
+export async function getSetting<T = any>(key: string): Promise<T | undefined> {
+  const db = await openDb();
+  const r = await db.get('settings', key);
+  return r?.value;
+}
+
+export async function setSetting(key: string, value: any): Promise<void> {
+  const db = await openDb();
+  await db.put('settings', { key, value });
+}
+
+// ---------- Backup (Decision 6A) ----------
+
+export async function exportBackupJson(): Promise<string> {
+  const db = await openDb();
+  const data = {
+    version: 1,
+    exportedAt: Date.now(),
+    repos: await db.getAll('repos'),
+    chapters: await db.getAll('chapters'),
+    cards: await db.getAll('cards'),
+    attempts: await db.getAll('attempts'),
+    settings: await db.getAll('settings'),
+    daily: await db.getAll('daily'),
+  };
+  return JSON.stringify(data);
+}
+
+export async function importBackupJson(json: string): Promise<void> {
+  const wasm = await getWasm();
+  const data = sanitize(JSON.parse(json));
+  if (!data || typeof data !== 'object') throw new Error('invalid backup');
+  const db = await openDb();
+  // validate chapters if present
+  if (Array.isArray(data.chapters)) {
+    for (const c of data.chapters) {
+      if (c?.json) wasm.validate_chapter(c.json);
+    }
+  }
+  if (Array.isArray(data.repos)) {
+    // validate manifests not stored; skip
+  }
+  // write all
+  const tx = db.transaction(['repos','chapters','cards','attempts','settings','daily'], 'readwrite');
+  if (Array.isArray(data.repos)) for (const r of data.repos) await tx.objectStore('repos').put(r);
+  if (Array.isArray(data.chapters)) for (const c of data.chapters) await tx.objectStore('chapters').put(c);
+  if (Array.isArray(data.cards)) for (const c of data.cards) await tx.objectStore('cards').put(c);
+  if (Array.isArray(data.attempts)) for (const a of data.attempts) await tx.objectStore('attempts').put(a);
+  if (Array.isArray(data.settings)) for (const s of data.settings) await tx.objectStore('settings').put(s);
+  if (Array.isArray(data.daily)) for (const d of data.daily) await tx.objectStore('daily').put(d);
+  await tx.done;
+}

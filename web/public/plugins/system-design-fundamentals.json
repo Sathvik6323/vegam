@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "id": "system-design-fundamentals",
+    "title": "System Design Trade-Offs",
+    "category": "Architecture",
+    "difficulty": "Intermediate",
+    "estimated_minutes": 5,
+    "tags": ["caching", "databases", "distributed-systems"]
+  },
+  "exercises": [
+    {
+      "id": "sd-001",
+      "pattern": "architecture_tradeoff",
+      "scenario": "You need a cache for a read-heavy product catalog with 100k reads/sec and p99 < 10ms.",
+      "constraints": ["100k reads/sec", "< 10ms p99"],
+      "options": [
+        { "label": "Redis (in-memory)", "detail": "Sub-ms reads, but memory cost and eviction risk." },
+        { "label": "Postgres with indexes", "detail": "Durable but disk-bound; p99 may exceed 10ms under load." }
+      ],
+      "correct_index": 0,
+      "time_limit_sec": 30,
+      "elo": 1200,
+      "explanation": "In-memory cache (Redis) gives sub-millisecond reads needed for p99 < 10ms at 100k RPS.",
+      "tags": ["caching"]
+    },
+    {
+      "id": "sd-002",
+      "pattern": "architecture_tradeoff",
+      "scenario": "A banking ledger requires strong consistency across regions with 5k writes/sec.",
+      "constraints": ["5k writes/sec", "strong consistency"],
+      "options": [
+        { "label": "Multi-leader replication", "detail": "Low latency but allows conflicts; weak consistency." },
+        { "label": "Single-leader (primary) replication", "detail": "Strong consistency; higher write latency but acceptable at 5k/s." }
+      ],
+      "correct_index": 1,
+      "time_limit_sec": 30,
+      "elo": 1300,
+      "explanation": "Strong consistency demands a single leader; multi-leader introduces conflict resolution.",
+      "tags": ["databases", "distributed-systems"]
+    },
+    {
+      "id": "sd-003",
+      "pattern": "architecture_tradeoff",
+      "scenario": "Chat messages must be delivered in order within a room, globally distributed.",
+      "constraints": ["ordered delivery", "global scale"],
+      "options": [
+        { "label": "Kafka partitioned by room", "detail": "Per-partition ordering; scales horizontally." },
+        { "label": "Single global queue", "detail": "Total order but becomes a bottleneck." }
+      ],
+      "correct_index": 0,
+      "time_limit_sec": 30,
+      "elo": 1250,
+      "explanation": "Partitioning by room preserves per-room order while scaling.",
+      "tags": ["distributed-systems"]
+    },
+    {
+      "id": "sd-004",
+      "pattern": "output_blitz",
+      "prompt": "What consistency model does a single-leader DB with synchronous replication provide?",
+      "language": "text",
+      "code": "",
+      "options": ["Eventual", "Strong", "Causal", "Read-your-writes only"],
+      "correct_index": 1,
+      "time_limit_sec": 20,
+      "elo": 1100,
+      "explanation": "Synchronous replication to a single leader yields strong consistency.",
+      "tags": ["distributed-systems"]
+    },
+    {
+      "id": "sd-005",
+      "pattern": "spot_the_bug",
+      "prompt": "Find the line causing a cache stampede.",
+      "language": "python",
+      "code": "def get_user(uid):\n    v = cache.get(uid)\n    if v is None:\n        v = db.load(uid)\n        cache.set(uid, v)\n    return v",
+      "buggy_line_numbers": [4],
+      "time_limit_sec": 25,
+      "elo": 1200,
+      "explanation": "Line 4 sets cache without TTL/lock, allowing stampede; should use setex or a mutex.",
+      "tags": ["caching"]
+    },
+    {
+      "id": "sd-006",
+      "pattern": "fill_blank",
+      "prompt": "Complete the cache-aside read pattern.",
+      "language": "python",
+      "template": "v = cache.get(key)\nif v is None:\n    v = db.load(key)\n    cache.{{0}}(key, v, ex={{1}})",
+      "blanks": ["set", "300"],
+      "decoys": ["get", "delete", "60"],
+      "time_limit_sec": 25,
+      "elo": 1050,
+      "explanation": "Cache-aside: on miss load from DB then set with TTL.",
+      "tags": ["caching"]
+    },
+    {
+      "id": "sd-007",
+      "pattern": "parsons_order",
+      "prompt": "Order the steps of a write-through cache update.",
+      "language": "text",
+      "lines": ["write to DB", "update cache", "acknowledge client", "invalidate replicas"],
+      "distractors": ["read from cache"],
+      "time_limit_sec": 30,
+      "elo": 1150,
+      "explanation": "Write-through updates DB then cache before ack.",
+      "tags": ["caching"]
+    },
+    {
+      "id": "sd-008",
+      "pattern": "architecture_tradeoff",
+      "scenario": "You need to store 10TB of immutable logs cheaply with occasional analytics.",
+      "constraints": ["10TB", "cheap storage"],
+      "options": [
+        { "label": "Object storage (S3)", "detail": "Cheap, durable, high latency for analytics queries." },
+        { "label": "Block storage (EBS)", "detail": "Fast but expensive at 10TB." }
+      ],
+      "correct_index": 0,
+      "time_limit_sec": 25,
+      "elo": 1100,
+      "explanation": "Object storage is cost-effective for immutable bulk data.",
+      "tags": ["databases"]
+    },
+    {
+      "id": "sd-009",
+      "pattern": "output_blitz",
+      "prompt": "Which DB isolation level prevents phantom reads?",
+      "language": "text",
+      "code": "",
+      "options": ["Read Uncommitted", "Read Committed", "Repeatable Read", "Serializable"],
+      "correct_index": 3,
+      "time_limit_sec": 20,
+      "elo": 1150,
+      "explanation": "Serializable is the only level that prevents phantoms.",
+      "tags": ["databases"]
+    },
+    {
+      "id": "sd-010",
+      "pattern": "spot_the_bug",
+      "prompt": "Which line risks a lost update?",
+      "language": "python",
+      "code": "def inc(counter):\n    v = db.read(counter)\n    v += 1\n    db.write(counter, v)",
+      "buggy_line_numbers": [4],
+      "time_limit_sec": 25,
+      "elo": 1250,
+      "explanation": "Non-atomic read-modify-write; use atomic increment or transaction.",
+      "tags": ["databases"]
+    }
+  ]
+}

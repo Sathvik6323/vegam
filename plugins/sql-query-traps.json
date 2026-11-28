@@ -1,0 +1,140 @@
+{
+  "meta": {
+    "id": "sql-query-traps",
+    "title": "SQL Query Traps",
+    "category": "Databases",
+    "difficulty": "Intermediate",
+    "estimated_minutes": 5,
+    "tags": ["sql", "queries", "performance"]
+  },
+  "exercises": [
+    {
+      "id": "sql-001",
+      "pattern": "spot_the_bug",
+      "prompt": "Which line causes an N+1 query problem?",
+      "language": "python",
+      "code": "users = User.query.all()\nfor u in users:\n    print(u.orders.count())",
+      "buggy_line_numbers": [3],
+      "time_limit_sec": 20,
+      "elo": 1100,
+      "explanation": "Querying orders inside a loop is N+1; eager-load with joinedload.",
+      "tags": ["sql", "performance"]
+    },
+    {
+      "id": "sql-002",
+      "pattern": "output_blitz",
+      "prompt": "What does SELECT COUNT(*) FROM t WHERE x IS NULL return if no rows have x NULL?",
+      "language": "sql",
+      "code": "SELECT COUNT(*) FROM t WHERE x IS NULL;",
+      "options": ["0", "NULL", "1", "error"],
+      "correct_index": 0,
+      "time_limit_sec": 15,
+      "elo": 950,
+      "explanation": "COUNT(*) counts matching rows; zero matches => 0.",
+      "tags": ["sql"]
+    },
+    {
+      "id": "sql-003",
+      "pattern": "fill_blank",
+      "prompt": "Complete the indexed lookup.",
+      "language": "sql",
+      "template": "SELECT * FROM users WHERE email = {{0}};",
+      "blanks": ["?"],
+      "decoys": ["email", "*"],
+      "time_limit_sec": 15,
+      "elo": 900,
+      "explanation": "Parameterized predicate uses placeholder.",
+      "tags": ["sql"]
+    },
+    {
+      "id": "sql-004",
+      "pattern": "spot_the_bug",
+      "prompt": "Find the line that prevents index usage.",
+      "language": "sql",
+      "code": "SELECT * FROM orders\nWHERE YEAR(created_at) = 2024;",
+      "buggy_line_numbers": [2],
+      "time_limit_sec": 20,
+      "elo": 1150,
+      "explanation": "Wrapping column in YEAR() defeats index; use range predicate on created_at.",
+      "tags": ["sql", "performance"]
+    },
+    {
+      "id": "sql-005",
+      "pattern": "output_blitz",
+      "prompt": "Result of: SELECT 1 WHERE 1=0;",
+      "language": "sql",
+      "code": "SELECT 1 WHERE 1=0;",
+      "options": ["0 rows", "1", "NULL", "error"],
+      "correct_index": 0,
+      "time_limit_sec": 15,
+      "elo": 900,
+      "explanation": "False predicate yields empty result set.",
+      "tags": ["sql"]
+    },
+    {
+      "id": "sql-006",
+      "pattern": "parsons_order",
+      "prompt": "Order a safe transactional update.",
+      "language": "sql",
+      "lines": ["BEGIN;", "SELECT ... FOR UPDATE;", "UPDATE ...;", "COMMIT;"],
+      "distractors": ["ROLLBACK;"],
+      "time_limit_sec": 25,
+      "elo": 1200,
+      "explanation": "Lock row, update, commit.",
+      "tags": ["sql"]
+    },
+    {
+      "id": "sql-007",
+      "pattern": "fill_blank",
+      "prompt": "Complete the upsert.",
+      "language": "sql",
+      "template": "INSERT INTO t (k,v) VALUES (1,2)\nON CONFLICT (k) DO {{0}} v=EXCLUDED.v;",
+      "blanks": ["UPDATE"],
+      "decoys": ["INSERT", "DELETE"],
+      "time_limit_sec": 20,
+      "elo": 1100,
+      "explanation": "ON CONFLICT DO UPDATE is upsert.",
+      "tags": ["sql"]
+    },
+    {
+      "id": "sql-008",
+      "pattern": "spot_the_bug",
+      "prompt": "Which line can cause a deadlock under concurrency?",
+      "language": "python",
+      "code": "with db.transaction():\n    a = db.lock(row1)\n    b = db.lock(row2)\n    update(a, b)",
+      "buggy_line_numbers": [3],
+      "time_limit_sec": 25,
+      "elo": 1300,
+      "explanation": "Locking rows in inconsistent order risks deadlock; sort lock order.",
+      "tags": ["sql", "performance"]
+    },
+    {
+      "id": "sql-009",
+      "pattern": "output_blitz",
+      "prompt": "Does NULL = NULL evaluate to true?",
+      "language": "sql",
+      "code": "SELECT (NULL = NULL);",
+      "options": ["true", "false", "NULL", "error"],
+      "correct_index": 2,
+      "time_limit_sec": 15,
+      "elo": 1000,
+      "explanation": "NULL comparisons yield NULL (unknown), not true.",
+      "tags": ["sql"]
+    },
+    {
+      "id": "sql-010",
+      "pattern": "architecture_tradeoff",
+      "scenario": "Need full-text search over 50M rows with typo tolerance.",
+      "constraints": ["50M rows", "typo tolerance"],
+      "options": [
+        { "label": "Postgres tsvector + GIN", "detail": "Good but limited fuzzy matching." },
+        { "label": "Elasticsearch", "detail": "Built for fuzzy full-text at scale." }
+      ],
+      "correct_index": 1,
+      "time_limit_sec": 25,
+      "elo": 1200,
+      "explanation": "Elasticsearch excels at fuzzy full-text search at scale.",
+      "tags": ["sql", "performance"]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+# Plugin Authoring
+
+A cartridge repo is a static folder with `index.json` + chapter JSON files.
+
+## index.json
+```json
+{
+  "repo_id": "my-pack",
+  "name": "My Pack",
+  "author": "you",
+  "version": "1.0.0",
+  "description": "...",
+  "chapters": [
+    { "id": "ch1", "title": "Ch1", "category": "X", "difficulty": "Beginner", "estimated_minutes": 5, "version": "1.0.0", "path": "./ch1.json", "tags": ["t"] }
+  ]
+}
+```
+
+## Exercise patterns (5)
+
+### parsons_order
+```json
+{ "id":"p1","pattern":"parsons_order","prompt":"...","language":"python","lines":["a","b"],"distractors":["x"],"time_limit_sec":30,"elo":1100,"explanation":"...","tags":["t"] }
+```
+
+### spot_the_bug
+```json
+{ "id":"s1","pattern":"spot_the_bug","prompt":"...","language":"python","code":"def f():\n  pass","buggy_line_numbers":[1],"time_limit_sec":25,"elo":1150,"explanation":"...","tags":[] }
+```
+
+### output_blitz
+```json
+{ "id":"o1","pattern":"output_blitz","prompt":"...","language":"python","code":"print(1)","options":["1","2","3","4"],"correct_index":0,"time_limit_sec":20,"elo":1000,"explanation":"...","tags":[] }
+```
+
+### fill_blank
+```json
+{ "id":"f1","pattern":"fill_blank","prompt":"...","language":"sql","template":"SELECT {{0}} FROM t;","blanks":["*"],"decoys":["id"],"time_limit_sec":20,"elo":900,"explanation":"...","tags":[] }
+```
+
+### architecture_tradeoff
+```json
+{ "id":"a1","pattern":"architecture_tradeoff","scenario":"...","constraints":["100k rps","<10ms"],"options":[{"label":"Redis","detail":"fast"}],"correct_index":0,"time_limit_sec":30,"elo":1200,"explanation":"...","tags":[] }
+```
+
+Host on GitHub (raw URLs) or any static host. Users paste the `index.json` URL into Vyuha.

@@ -1,0 +1,39 @@
+{
+  "repo_id": "vyuha-official-core",
+  "name": "Vyuha Core Engineering Packs",
+  "author": "Vyuha Team",
+  "version": "1.0.0",
+  "description": "Curated software engineering, system design, and language trap cartridges.",
+  "chapters": [
+    {
+      "id": "system-design-fundamentals",
+      "title": "System Design Trade-Offs",
+      "category": "Architecture",
+      "difficulty": "Intermediate",
+      "estimated_minutes": 5,
+      "version": "1.0.0",
+      "path": "./system-design-fundamentals.json",
+      "tags": ["caching", "databases", "distributed-systems"]
+    },
+    {
+      "id": "sql-query-traps",
+      "title": "SQL Query Traps",
+      "category": "Databases",
+      "difficulty": "Intermediate",
+      "estimated_minutes": 5,
+      "version": "1.0.0",
+      "path": "./sql-query-traps.json",
+      "tags": ["sql", "queries", "performance"]
+    },
+    {
+      "id": "rust-ownership-blitz",
+      "title": "Rust Ownership Blitz",
+      "category": "Languages",
+      "difficulty": "Advanced",
+      "estimated_minutes": 5,
+      "version": "1.0.0",
+      "path": "./rust-ownership-blitz.json",
+      "tags": ["rust", "ownership", "borrowing"]
+    }
+  ]
+}

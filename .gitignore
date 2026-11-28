@@ -1,0 +1,20 @@
+# Rust
+target/
+Cargo.lock
+
+# Node
+node_modules/
+.next/
+out/
+
+# WASM build artifacts (rebuilt in CI)
+web/src/wasm/*.wasm
+web/src/wasm/*.js
+web/src/wasm/*.d.ts
+web/public/wasm/
+
+# Misc
+.DS_Store
+*.log
+.env
+.env.local
