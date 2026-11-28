@@ -110,7 +110,7 @@ export default function Home() {
           <h2 className="text-lg font-semibold mb-3">Repository Manager</h2>
           <div className="flex gap-2 mb-4">
             <input value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="Repository URL (index.json)" className="flex-1 rounded bg-[#131A26] border border-slate-700 px-3 py-2 text-sm" />
-            <button onClick={handleInstall} className="rounded bg-emerald-600 px-4 py-2 text-sm text-white">Install</button>
+            <button onClick={handleInstall} className="rounded bg-emerald-600 px-4 py-2 text-sm text-white cursor-pointer hover:bg-emerald-700 transition-colors">Install</button>
           </div>
           <div className="flex flex-col gap-2">
             {repos.map((r) => (
