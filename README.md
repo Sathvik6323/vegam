@@ -23,6 +23,11 @@ npm run build
 npm run dev
 ```
 
+## Create a course
+- Course authors: copy the reusable agent prompt from [COURSE_AUTHOR_PROMPT.md](COURSE_AUTHOR_PROMPT.md).
+- Format reference: [PLUGIN_AUTHORING.md](PLUGIN_AUTHORING.md).
+- Host the cartridge as static JSON and paste its public `index.json` URL into **Repos → Add by URL**.
+
 ## Licensing
 - `/engine`: AGPL-3.0
 - `/web`: MIT
