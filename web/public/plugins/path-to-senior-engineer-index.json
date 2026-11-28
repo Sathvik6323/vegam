@@ -1,0 +1,12 @@
+{
+  "repo_id": "path-to-senior-engineer",
+  "name": "Path to Senior Engineer Handbook",
+  "author": "Vyuha Community",
+  "version": "1.0.0",
+  "description": "Curated exercises distilled from the Path to Senior Engineer Handbook: system design, architecture, debugging, code review, and leadership.",
+  "chapters": [
+    { "id": "senior-system-design", "title": "Senior System Design", "category": "System Design", "difficulty": "Advanced", "estimated_minutes": 12, "version": "1.0.0", "path": "./senior-system-design.json", "tags": ["system-design", "scalability"], "concept_tag": "system-design" },
+    { "id": "senior-debugging-review", "title": "Debugging & Code Review", "category": "Engineering", "difficulty": "Intermediate", "estimated_minutes": 10, "version": "1.0.0", "path": "./senior-debugging-review.json", "tags": ["debugging", "review"], "concept_tag": "debugging" },
+    { "id": "senior-leadership", "title": "Leadership & Communication", "category": "Leadership", "difficulty": "Advanced", "estimated_minutes": 8, "version": "1.0.0", "path": "./senior-leadership.json", "tags": ["leadership", "communication"], "concept_tag": "leadership" }
+  ]
+}
