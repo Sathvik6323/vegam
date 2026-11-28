@@ -1,6 +1,5 @@
 use crate::fsrs::FsrsCard;
 use crate::schema::*;
-use crate::seeded::*;
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen]
