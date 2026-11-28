@@ -63,8 +63,14 @@ const MAX_PAYLOAD = 2 * 1024 * 1024;
 
 function assertSafeUrl(url: string) {
   if (url.startsWith('/')) return;
-  if (url.startsWith('http://localhost') || url.startsWith('http://127.0.0.1')) return;
-  if (!url.startsWith('https://')) throw new Error('remote repo URLs must use https://');
+  let parsed: URL;
+  try { parsed = new URL(url); } catch { throw new Error('invalid repository URL'); }
+  const host = parsed.hostname;
+  const sameOrigin = typeof window !== 'undefined' && host === window.location.hostname;
+  const isPrivate = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+  if (parsed.protocol === 'https:') return;
+  if (parsed.protocol === 'http:' && (host === 'localhost' || host === '127.0.0.1' || sameOrigin || isPrivate)) return;
+  throw new Error('remote repo URLs must use https:// (HTTP allowed for localhost/private LAN dev)');
 }
 
 async function safeFetch(url: string): Promise<string> {
