@@ -1,3 +1,4 @@
+@import "tailwindcss";
 button, a { cursor: pointer; }
 
 :root {
