@@ -1,0 +1,357 @@
+{
+  "meta": {
+    "id": "faang-binary-search-trees-heaps",
+    "title": "Binary Search, Trees & Heaps",
+    "category": "Data Structures",
+    "difficulty": "Intermediate",
+    "estimated_minutes": 25,
+    "tags": [
+      "binary-search",
+      "tree",
+      "heap",
+      "trie"
+    ],
+    "concept_tag": "search-trees-heaps"
+  },
+  "lesson": {
+    "title": "Use Ordering Invariants to Discard Work",
+    "objective": "Apply lower-bound binary search, validate and traverse trees, select top-k with heaps, and use tries for prefix-oriented queries.",
+    "concepts": [
+      {
+        "title": "Binary search needs a loop invariant",
+        "body": "Maintain a range that must contain the answer. For lower bound, move left past values smaller than the target and keep the first possible position. Use half-open bounds to make termination and empty ranges easier to reason about.",
+        "example": "while left < right: mid = left + (right - left) // 2"
+      },
+      {
+        "title": "BST validity is global",
+        "body": "Every node must fit a range inherited from its ancestors, not merely be greater than its left child and smaller than its right child. Inorder traversal produces sorted order for a valid BST.",
+        "example": "validate(node, low, high) checks low < node.value < high."
+      },
+      {
+        "title": "Heaps maintain a partial order",
+        "body": "A max-heap keeps the largest value at the root while leaving the rest only partially ordered. For top-k, a min-heap of size k keeps the smallest of the selected values at the root so it can be replaced efficiently.",
+        "example": "0-based heap children are 2*i + 1 and 2*i + 2."
+      },
+      {
+        "title": "Tries spend memory for prefix speed",
+        "body": "Each edge represents a character, so prefix lookup follows the prefix path instead of scanning every key. Tries shine for autocomplete and prefix counting but can use substantial memory for sparse, long keys.",
+        "example": "insert(\"cat\"): root -> c -> a -> t, mark terminal."
+      }
+    ]
+  },
+  "exercises": [
+    {
+      "id": "src-001",
+      "pattern": "fill_blank",
+      "prompt": "Complete the lower-bound binary-search loop.",
+      "language": "python",
+      "template": "while {{0}} < right:",
+      "blanks": [
+        "left"
+      ],
+      "decoys": [
+        "mid",
+        "right",
+        "target"
+      ],
+      "explanation": "Lower-bound search keeps left as the first possible answer and right as an exclusive boundary. The loop runs while left is still before right. Using the wrong comparison can skip the target or loop forever on adjacent bounds.",
+      "time_limit_sec": 20,
+      "elo": 950,
+      "tags": [
+        "binary-search",
+        "tree",
+        "heap",
+        "trie"
+      ],
+      "concept_tag": "search-trees-heaps"
+    },
+    {
+      "id": "src-002",
+      "pattern": "fill_blank",
+      "prompt": "Complete the BST range check.",
+      "language": "python",
+      "template": "return low < node.value < {{0}}",
+      "blanks": [
+        "high"
+      ],
+      "decoys": [
+        "low",
+        "node.left",
+        "node.right"
+      ],
+      "explanation": "A valid BST node must lie strictly between inherited low and high bounds. Comparing only with immediate children misses violations caused by distant ancestors. Passing updated bounds to both subtrees preserves the global ordering invariant.",
+      "time_limit_sec": 20,
+      "elo": 1000,
+      "tags": [
+        "binary-search",
+        "tree",
+        "heap",
+        "trie"
+      ],
+      "concept_tag": "search-trees-heaps"
+    },
+    {
+      "id": "src-003",
+      "pattern": "fill_blank",
+      "prompt": "Complete the left-child index in a zero-based heap.",
+      "language": "python",
+      "template": "left = {{0}} + 1",
+      "blanks": [
+        "2 * i"
+      ],
+      "decoys": [
+        "i",
+        "i + 1",
+        "2 * i + 1"
+      ],
+      "explanation": "In a zero-based binary heap, children of index i are 2*i + 1 and 2*i + 2. This formula follows from each level doubling the number of nodes. Confusing it with one-based indexing shifts every child lookup and breaks heap operations.",
+      "time_limit_sec": 20,
+      "elo": 1050,
+      "tags": [
+        "binary-search",
+        "tree",
+        "heap",
+        "trie"
+      ],
+      "concept_tag": "search-trees-heaps"
+    },
+    {
+      "id": "src-004",
+      "pattern": "fill_blank",
+      "prompt": "Complete the trie child lookup.",
+      "language": "python",
+      "template": "child = node.children.get({{0}})",
+      "blanks": [
+        "ch"
+      ],
+      "decoys": [
+        "node",
+        "ord(ch)",
+        "ch - 1"
+      ],
+      "explanation": "Each trie node maps the next character to a child node. Looking up ch follows the prefix path directly. Converting to an integer is optional for compact alphabets, but using the node itself as a key confuses the current prefix with the next edge.",
+      "time_limit_sec": 20,
+      "elo": 1100,
+      "tags": [
+        "binary-search",
+        "tree",
+        "heap",
+        "trie"
+      ],
+      "concept_tag": "search-trees-heaps"
+    },
+    {
+      "id": "src-005",
+      "pattern": "output_blitz",
+      "prompt": "What does lower_bound return for this array and target?",
+      "language": "python",
+      "code": "nums = [1, 3, 3, 5]\ntarget = 3",
+      "options": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "correct_index": 0,
+      "explanation": "Lower bound returns the first index whose value is at least the target, which is index 1. Returning index 2 would find the last duplicate, not the first. This distinction matters for insertion positions and counting ranges.",
+      "time_limit_sec": 20,
+      "elo": 1200,
+      "tags": [
+        "binary-search",
+        "tree",
+        "heap",
+        "trie"
+      ],
+      "concept_tag": "search-trees-heaps"
+    },
+    {
+      "id": "src-006",
+      "pattern": "output_blitz",
+      "prompt": "What is the inorder traversal of this BST?",
+      "language": "text",
+      "code": "tree: 2 root, 1 left, 3 right",
+      "options": [
+        "1, 2, 3",
+        "2, 1, 3",
+        "1, 3, 2",
+        "2, 3, 1"
+      ],
+      "correct_index": 0,
+      "explanation": "Inorder traversal visits the left subtree, then the node, then the right subtree, producing sorted order for a valid BST. The root 2 appears between 1 and 3. Preorder would incorrectly place 2 first.",
+      "time_limit_sec": 20,
+      "elo": 1250,
+      "tags": [
+        "binary-search",
+        "tree",
+        "heap",
+        "trie"
+      ],
+      "concept_tag": "search-trees-heaps"
+    },
+    {
+      "id": "src-007",
+      "pattern": "output_blitz",
+      "prompt": "What are the top 2 values after pushing 4, 1, 7, 3 into a max-heap?",
+      "language": "text",
+      "code": "values: 4, 1, 7, 3; select largest two",
+      "options": [
+        "7, 4",
+        "7, 3",
+        "4, 3",
+        "1, 7"
+      ],
+      "correct_index": 0,
+      "explanation": "The two largest values are 7 and 4. A heap makes the maximum available at the root and supports repeated extraction without sorting all remaining values. Selecting insertion order would confuse heap structure with ranking.",
+      "time_limit_sec": 20,
+      "elo": 1300,
+      "tags": [
+        "binary-search",
+        "tree",
+        "heap",
+        "trie"
+      ],
+      "concept_tag": "search-trees-heaps"
+    },
+    {
+      "id": "src-008",
+      "pattern": "parsons_order",
+      "prompt": "Order a lower-bound binary search.",
+      "language": "python",
+      "lines": [
+        "left, right = 0, len(nums)",
+        "while left < right:",
+        "    mid = left + (right - left) // 2",
+        "    if nums[mid] < target:",
+        "        left = mid + 1",
+        "    else:",
+        "        right = mid",
+        "return left"
+      ],
+      "distractors": [
+        "right = mid - 1",
+        "return mid"
+      ],
+      "explanation": "The answer range starts as the whole array and shrinks while preserving the first possible position. Values smaller than target cannot be the lower bound, so discard them. Returning left handles both exact matches and insertion points.",
+      "time_limit_sec": 30,
+      "elo": 1350,
+      "tags": [
+        "binary-search",
+        "tree",
+        "heap",
+        "trie"
+      ],
+      "concept_tag": "search-trees-heaps"
+    },
+    {
+      "id": "src-009",
+      "pattern": "parsons_order",
+      "prompt": "Order an inorder tree traversal.",
+      "language": "python",
+      "lines": [
+        "def inorder(node):",
+        "    if not node: return",
+        "    inorder(node.left)",
+        "    result.append(node.value)",
+        "    inorder(node.right)",
+        "    return result"
+      ],
+      "distractors": [
+        "    result.append(node.right)",
+        "    inorder(node)"
+      ],
+      "explanation": "Inorder means left subtree, current node, then right subtree. The null guard handles leaves cleanly. For a valid BST this yields ascending values, which is why inorder is also a practical validation technique.",
+      "time_limit_sec": 30,
+      "elo": 1400,
+      "tags": [
+        "binary-search",
+        "tree",
+        "heap",
+        "trie"
+      ],
+      "concept_tag": "search-trees-heaps"
+    },
+    {
+      "id": "src-010",
+      "pattern": "parsons_order",
+      "prompt": "Order the sift-up step after inserting into a min-heap.",
+      "language": "python",
+      "lines": [
+        "i = len(heap) - 1",
+        "while i > 0:",
+        "    parent = (i - 1) // 2",
+        "    if heap[parent] <= heap[i]: break",
+        "    heap[parent], heap[i] = heap[i], heap[parent]",
+        "    i = parent"
+      ],
+      "distractors": [
+        "i = 2 * i + 1",
+        "heap[i] = parent"
+      ],
+      "explanation": "A newly inserted value starts at the end and swaps upward while it violates the parent order. The parent formula is (i - 1) // 2 in a zero-based heap. Stopping when the parent is smaller preserves the min-heap invariant.",
+      "time_limit_sec": 30,
+      "elo": 1400,
+      "tags": [
+        "binary-search",
+        "tree",
+        "heap",
+        "trie"
+      ],
+      "concept_tag": "search-trees-heaps"
+    },
+    {
+      "id": "src-011",
+      "pattern": "spot_the_bug",
+      "prompt": "Which line can cause an infinite binary-search loop?",
+      "language": "python",
+      "code": "left, right = 0, len(nums) - 1\nwhile left <= right:\n    mid = (left + right) // 2\n    if nums[mid] < target:\n        left = mid\n    else:\n        right = mid - 1\nreturn left",
+      "buggy_line_numbers": [
+        4
+      ],
+      "explanation": "When nums[mid] is smaller than target, left must move to mid + 1. Assigning left = mid makes no progress and can repeat the same interval forever. Every binary-search branch must strictly shrink the remaining search space.",
+      "time_limit_sec": 25,
+      "elo": 1500,
+      "tags": [
+        "binary-search",
+        "tree",
+        "heap",
+        "trie"
+      ],
+      "concept_tag": "search-trees-heaps"
+    },
+    {
+      "id": "src-012",
+      "pattern": "architecture_tradeoff",
+      "scenario": "You need exact prefix search and autocomplete over millions of dictionary words.",
+      "constraints": [
+        "prefix queries dominate",
+        "exact results required",
+        "memory budget is significant but available"
+      ],
+      "options": [
+        {
+          "label": "Hash map only",
+          "detail": "Excellent exact lookup but cannot enumerate a prefix without scanning keys."
+        },
+        {
+          "label": "Balanced BST",
+          "detail": "Ordered range queries work, but each character comparison adds cost."
+        },
+        {
+          "label": "Trie",
+          "detail": "Prefix traversal is direct and naturally supports autocomplete."
+        }
+      ],
+      "correct_index": 2,
+      "explanation": "A trie follows the prefix one character at a time and can enumerate all completions beneath that node. A hash map is better for pure exact lookup but cannot efficiently list a prefix. A balanced BST supports ordered ranges but repeats character comparisons along many keys.",
+      "time_limit_sec": 35,
+      "elo": 1550,
+      "tags": [
+        "binary-search",
+        "tree",
+        "heap",
+        "trie"
+      ],
+      "concept_tag": "search-trees-heaps"
+    }
+  ]
+}

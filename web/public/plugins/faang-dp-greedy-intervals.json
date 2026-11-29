@@ -1,0 +1,344 @@
+{
+  "meta": {
+    "id": "faang-dp-greedy-intervals",
+    "title": "Dynamic Programming, Greedy & Intervals",
+    "category": "Algorithms",
+    "difficulty": "Advanced",
+    "estimated_minutes": 30,
+    "tags": [
+      "dynamic-programming",
+      "greedy",
+      "intervals"
+    ],
+    "concept_tag": "dp-greedy"
+  },
+  "lesson": {
+    "title": "Define the State or Prove the Greedy Choice",
+    "objective": "Recognize optimal substructure, write correct DP transitions and iteration order, and use exchange arguments to justify greedy interval algorithms.",
+    "concepts": [
+      {
+        "title": "DP starts with a precise state",
+        "body": "Define what the subproblem represents, its base case, and how larger states depend on smaller ones. Memoization follows the recurrence recursively; tabulation fills states in dependency order. A vague state produces an unfixable recurrence.",
+        "example": "dp[i] = best answer using the first i items."
+      },
+      {
+        "title": "Knapsack variants change iteration direction",
+        "body": "In 0/1 knapsack, iterate capacity backward so each item is used at most once. In unbounded knapsack, iterate forward so the same item can be reused. The recurrence may look similar while the loop direction carries the key semantic difference.",
+        "example": "0/1: for c from W down to weight"
+      },
+      {
+        "title": "Greedy requires an exchange proof",
+        "body": "A greedy algorithm is correct only when replacing a local choice with the apparently best choice cannot worsen the final result. Sorting by the right key is often simple, but a counterexample can expose an unsafe heuristic.",
+        "example": "interval scheduling sorts by earliest finish time."
+      },
+      {
+        "title": "Interval problems depend on ordering",
+        "body": "Merging intervals usually sorts by start and extends the current end. Scheduling maximum non-overlapping meetings sorts by finish and selects the earliest-ending compatible interval. Similar input shapes can require opposite greedy keys.",
+        "example": "overlap if next.start <= current.end"
+      }
+    ]
+  },
+  "exercises": [
+    {
+      "id": "dpg-001",
+      "pattern": "fill_blank",
+      "prompt": "Complete the 0/1 knapsack recurrence.",
+      "language": "python",
+      "template": "dp[c] = max(dp[c], dp[c - weight] + {{0}})",
+      "blanks": [
+        "value"
+      ],
+      "decoys": [
+        "weight",
+        "c",
+        "dp[c]"
+      ],
+      "explanation": "Taking an item adds its value to the best state with reduced capacity. The max compares skipping and taking the item. Backward capacity iteration is what prevents reusing the same item multiple times in a 0/1 problem.",
+      "time_limit_sec": 20,
+      "elo": 950,
+      "tags": [
+        "dynamic-programming",
+        "greedy",
+        "intervals"
+      ],
+      "concept_tag": "dp-greedy"
+    },
+    {
+      "id": "dpg-002",
+      "pattern": "fill_blank",
+      "prompt": "Complete the base case for climbing stairs.",
+      "language": "python",
+      "template": "if n <= {{0}}: return n",
+      "blanks": [
+        "2"
+      ],
+      "decoys": [
+        "0",
+        "1",
+        "n"
+      ],
+      "explanation": "For zero or one step there is exactly one way to reach the top, so return n. The recurrence dp[n] = dp[n-1] + dp[n-2] then handles larger inputs. A wrong base case propagates through every later state.",
+      "time_limit_sec": 20,
+      "elo": 1000,
+      "tags": [
+        "dynamic-programming",
+        "greedy",
+        "intervals"
+      ],
+      "concept_tag": "dp-greedy"
+    },
+    {
+      "id": "dpg-003",
+      "pattern": "fill_blank",
+      "prompt": "Complete the greedy sort key for maximum non-overlapping intervals.",
+      "language": "python",
+      "template": "intervals.sort(key=lambda x: x.{{0}})",
+      "blanks": [
+        "end"
+      ],
+      "decoys": [
+        "start",
+        "duration",
+        "index"
+      ],
+      "explanation": "Earliest finish time leaves the most room for future intervals and is the standard exchange-proof key. Sorting by start can select a long early meeting that blocks many short later ones. Duration alone ignores where the interval sits on the timeline.",
+      "time_limit_sec": 20,
+      "elo": 1050,
+      "tags": [
+        "dynamic-programming",
+        "greedy",
+        "intervals"
+      ],
+      "concept_tag": "dp-greedy"
+    },
+    {
+      "id": "dpg-004",
+      "pattern": "fill_blank",
+      "prompt": "Complete the overlap test for sorted intervals.",
+      "language": "python",
+      "template": "if next.start <= current.{{0}}:",
+      "blanks": [
+        "end"
+      ],
+      "decoys": [
+        "start",
+        "duration",
+        "index"
+      ],
+      "explanation": "Intervals overlap when the next start is no later than the current end after sorting by start. Equality counts as overlap for closed intervals. Using only start comparison misses nested intervals and would fail to merge them correctly.",
+      "time_limit_sec": 20,
+      "elo": 1100,
+      "tags": [
+        "dynamic-programming",
+        "greedy",
+        "intervals"
+      ],
+      "concept_tag": "dp-greedy"
+    },
+    {
+      "id": "dpg-005",
+      "pattern": "output_blitz",
+      "prompt": "What is the LCS length of abcde and ace?",
+      "language": "python",
+      "code": "a = \"abcde\"\nb = \"ace\"",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "correct_index": 1,
+      "explanation": "The longest common subsequence is ace, with length three. It need not be contiguous, which distinguishes subsequence from substring. The DP recurrence advances either string when characters differ and adds one when they match.",
+      "time_limit_sec": 20,
+      "elo": 1200,
+      "tags": [
+        "dynamic-programming",
+        "greedy",
+        "intervals"
+      ],
+      "concept_tag": "dp-greedy"
+    },
+    {
+      "id": "dpg-006",
+      "pattern": "output_blitz",
+      "prompt": "How many ways are there to climb 5 stairs with steps of 1 or 2?",
+      "language": "python",
+      "code": "n = 5",
+      "options": [
+        "5",
+        "6",
+        "8",
+        "13"
+      ],
+      "correct_index": 2,
+      "explanation": "The sequence follows the Fibonacci recurrence: 1, 2, 3, 5, 8, so five stairs have eight distinct step combinations. Each final move is either one stair or two stairs, which explains the two preceding states.",
+      "time_limit_sec": 20,
+      "elo": 1250,
+      "tags": [
+        "dynamic-programming",
+        "greedy",
+        "intervals"
+      ],
+      "concept_tag": "dp-greedy"
+    },
+    {
+      "id": "dpg-007",
+      "pattern": "output_blitz",
+      "prompt": "What is the merged result of these intervals?",
+      "language": "text",
+      "code": "intervals = [(1,3), (2,6), (8,10), (15,18)]",
+      "options": [
+        "[(1,6), (8,10), (15,18)]",
+        "[(1,3), (2,6), (8,10), (15,18)]",
+        "[(1,10), (15,18)]",
+        "[(1,6), (8,18)]"
+      ],
+      "correct_index": 0,
+      "explanation": "The first two intervals overlap and merge into (1,6). The later intervals are separated by gaps, so they remain unchanged. Sorting by start lets the algorithm compare each interval only with the current merged end.",
+      "time_limit_sec": 20,
+      "elo": 1300,
+      "tags": [
+        "dynamic-programming",
+        "greedy",
+        "intervals"
+      ],
+      "concept_tag": "dp-greedy"
+    },
+    {
+      "id": "dpg-008",
+      "pattern": "parsons_order",
+      "prompt": "Order a memoized Fibonacci solution.",
+      "language": "python",
+      "lines": [
+        "memo = {}",
+        "def fib(n):",
+        "    if n <= 1: return n",
+        "    if n in memo: return memo[n]",
+        "    memo[n] = fib(n - 1) + fib(n - 2)",
+        "    return memo[n]"
+      ],
+      "distractors": [
+        "memo.clear()",
+        "return fib(n + 1)"
+      ],
+      "explanation": "Base cases stop recursion, memo hits avoid repeated work, and each larger state combines the two smaller states. Storing the result before returning is essential. Without memoization the same subproblems are recomputed exponentially.",
+      "time_limit_sec": 30,
+      "elo": 1350,
+      "tags": [
+        "dynamic-programming",
+        "greedy",
+        "intervals"
+      ],
+      "concept_tag": "dp-greedy"
+    },
+    {
+      "id": "dpg-009",
+      "pattern": "parsons_order",
+      "prompt": "Order an unbounded coin-change DP.",
+      "language": "python",
+      "lines": [
+        "dp = [inf] * (amount + 1)",
+        "dp[0] = 0",
+        "for coin in coins:",
+        "    for c in range(coin, amount + 1):",
+        "        dp[c] = min(dp[c], dp[c - coin] + 1)",
+        "return dp[amount]"
+      ],
+      "distractors": [
+        "for c in range(amount, coin - 1, -1)",
+        "dp[0] = inf"
+      ],
+      "explanation": "Unbounded coin change allows reusing a coin, so capacity iterates forward and can consume the state just updated for the same coin. Backward iteration would model 0/1 usage. Initializing dp[0] to zero represents the empty-sum base case.",
+      "time_limit_sec": 30,
+      "elo": 1400,
+      "tags": [
+        "dynamic-programming",
+        "greedy",
+        "intervals"
+      ],
+      "concept_tag": "dp-greedy"
+    },
+    {
+      "id": "dpg-010",
+      "pattern": "parsons_order",
+      "prompt": "Order the merge-intervals core.",
+      "language": "python",
+      "lines": [
+        "intervals.sort(key=lambda x: x[0])",
+        "merged = []",
+        "for start, end in intervals:",
+        "    if not merged or start > merged[-1][1]:",
+        "        merged.append([start, end])",
+        "    else:",
+        "        merged[-1][1] = max(merged[-1][1], end)",
+        "return merged"
+      ],
+      "distractors": [
+        "merged.append([end, start])",
+        "start > merged[-1][0]"
+      ],
+      "explanation": "Sort by start, then either append a disjoint interval or extend the current merged end. Comparing against the last merged end handles nested intervals correctly. Appending before the overlap check would create unnecessary duplicate output ranges.",
+      "time_limit_sec": 30,
+      "elo": 1400,
+      "tags": [
+        "dynamic-programming",
+        "greedy",
+        "intervals"
+      ],
+      "concept_tag": "dp-greedy"
+    },
+    {
+      "id": "dpg-011",
+      "pattern": "spot_the_bug",
+      "prompt": "Which line incorrectly models 0/1 knapsack?",
+      "language": "python",
+      "code": "def knapsack(weights, values, W):\n    dp = [0] * (W + 1)\n    for weight, value in zip(weights, values):\n        for c in range(weight, W + 1):\n            dp[c] = max(dp[c], dp[c - weight] + value)\n    return dp[W]",
+      "buggy_line_numbers": [
+        4
+      ],
+      "explanation": "Forward iteration lets the same item update a state and then be reused through dp[c - weight], modeling unbounded knapsack. A 0/1 problem must iterate capacity backward so each item is considered at most once. The recurrence is fine; the direction is wrong.",
+      "time_limit_sec": 25,
+      "elo": 1500,
+      "tags": [
+        "dynamic-programming",
+        "greedy",
+        "intervals"
+      ],
+      "concept_tag": "dp-greedy"
+    },
+    {
+      "id": "dpg-012",
+      "pattern": "architecture_tradeoff",
+      "scenario": "You must schedule maximum non-overlapping jobs from arbitrary start and end times.",
+      "constraints": [
+        "each job has start and end",
+        "goal is maximum count",
+        "no weights or priorities"
+      ],
+      "options": [
+        {
+          "label": "Sort by earliest start",
+          "detail": "Can choose a long early job that blocks many short compatible jobs."
+        },
+        {
+          "label": "Sort by earliest finish",
+          "detail": "Leaves the most remaining time and supports an exchange proof."
+        },
+        {
+          "label": "Sort by shortest duration",
+          "detail": "Can miss a short job positioned after a better finishing job."
+        }
+      ],
+      "correct_index": 1,
+      "explanation": "Earliest finish time is optimal because replacing the first chosen job with an earlier-finishing compatible job cannot reduce future options. Earliest start and shortest duration can both block more later jobs. The exchange argument is what turns the sort key into a proof.",
+      "time_limit_sec": 35,
+      "elo": 1550,
+      "tags": [
+        "dynamic-programming",
+        "greedy",
+        "intervals"
+      ],
+      "concept_tag": "dp-greedy"
+    }
+  ]
+}

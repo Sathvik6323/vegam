@@ -1,0 +1,359 @@
+{
+  "meta": {
+    "id": "faang-sql-data-modeling",
+    "title": "SQL & Data Modeling",
+    "category": "Databases",
+    "difficulty": "Intermediate",
+    "estimated_minutes": 25,
+    "tags": [
+      "sql",
+      "indexes",
+      "normalization",
+      "transactions"
+    ],
+    "concept_tag": "sql-data-modeling"
+  },
+  "lesson": {
+    "title": "Think in Sets, Indexes, and Invariants",
+    "objective": "Predict joins and aggregation, design indexes from query predicates, reason about normalization, and protect multi-step writes with transactions.",
+    "concepts": [
+      {
+        "title": "Joins produce row combinations",
+        "body": "A join matches rows by a condition and can multiply cardinality when keys are not unique. Predict the number of output rows before writing SQL. Null semantics differ between inner joins and outer joins, especially when filtering the nullable side in WHERE.",
+        "example": "one-to-many join repeats the one-side row for every matching many-side row."
+      },
+      {
+        "title": "Indexes are built for access paths",
+        "body": "A composite index is most useful when its leading columns match equality or range predicates in a compatible order. Indexes speed reads but add write and storage cost, so design them from real query patterns rather than indexing every column.",
+        "example": "(tenant_id, created_at) supports tenant filter plus time range."
+      },
+      {
+        "title": "Normalization protects update invariants",
+        "body": "Normalization reduces duplicated facts and update anomalies. Denormalization can improve read-heavy analytics but requires a deliberate synchronization strategy. The right design depends on which invariants and workloads matter most.",
+        "example": "store orders separately from users to avoid repeating user names."
+      },
+      {
+        "title": "Transactions create atomic boundaries",
+        "body": "A transaction groups related writes so they commit or roll back together. Isolation levels trade consistency for concurrency. Idempotency and retries matter because a client may not know whether a committed request succeeded.",
+        "example": "BEGIN; update account; insert ledger; COMMIT;"
+      }
+    ]
+  },
+  "exercises": [
+    {
+      "id": "sql-001",
+      "pattern": "fill_blank",
+      "prompt": "Complete the join condition between orders and users.",
+      "language": "sql",
+      "template": "JOIN users u ON u.id = {{0}}.user_id",
+      "blanks": [
+        "o"
+      ],
+      "decoys": [
+        "u",
+        "users",
+        "id"
+      ],
+      "explanation": "The orders row aliased as o owns the user_id foreign key, so it must match the users primary key. Reversing the relationship can produce incorrect matches or no rows. Clear aliases make the cardinality and join direction easier to verify.",
+      "time_limit_sec": 20,
+      "elo": 950,
+      "tags": [
+        "sql",
+        "indexes",
+        "normalization",
+        "transactions"
+      ],
+      "concept_tag": "sql-data-modeling"
+    },
+    {
+      "id": "sql-002",
+      "pattern": "fill_blank",
+      "prompt": "Complete the grouping for revenue per customer.",
+      "language": "sql",
+      "template": "GROUP BY {{0}}",
+      "blanks": [
+        "customer_id"
+      ],
+      "decoys": [
+        "SUM(amount)",
+        "*",
+        "amount"
+      ],
+      "explanation": "Grouping by customer_id creates one aggregate row per customer. Selecting SUM(amount) without grouping would collapse the entire table into one total. Every selected non-aggregate column must be functionally compatible with the grouping key.",
+      "time_limit_sec": 20,
+      "elo": 1000,
+      "tags": [
+        "sql",
+        "indexes",
+        "normalization",
+        "transactions"
+      ],
+      "concept_tag": "sql-data-modeling"
+    },
+    {
+      "id": "sql-003",
+      "pattern": "fill_blank",
+      "prompt": "Choose the leading column for this tenant time-range query.",
+      "language": "sql",
+      "template": "CREATE INDEX idx ON events({{0}}, created_at);",
+      "blanks": [
+        "tenant_id"
+      ],
+      "decoys": [
+        "created_at",
+        "payload",
+        "status"
+      ],
+      "explanation": "The query filters tenant_id by equality and then ranges over created_at, so tenant_id should lead the composite index. A created_at-first index would scan many tenants before applying the selective filter. Index order must follow the access path.",
+      "time_limit_sec": 20,
+      "elo": 1050,
+      "tags": [
+        "sql",
+        "indexes",
+        "normalization",
+        "transactions"
+      ],
+      "concept_tag": "sql-data-modeling"
+    },
+    {
+      "id": "sql-004",
+      "pattern": "fill_blank",
+      "prompt": "Complete the transaction start for a multi-step transfer.",
+      "language": "sql",
+      "template": "{{0}};",
+      "blanks": [
+        "BEGIN"
+      ],
+      "decoys": [
+        "SELECT",
+        "INDEX",
+        "GROUP"
+      ],
+      "explanation": "BEGIN opens an atomic transaction so the debit, credit, and ledger insert can commit or roll back together. SELECT does not establish that boundary. Without a transaction, a failure midway can leave partially applied financial state.",
+      "time_limit_sec": 20,
+      "elo": 1100,
+      "tags": [
+        "sql",
+        "indexes",
+        "normalization",
+        "transactions"
+      ],
+      "concept_tag": "sql-data-modeling"
+    },
+    {
+      "id": "sql-005",
+      "pattern": "output_blitz",
+      "prompt": "How many rows can this join return?",
+      "language": "sql",
+      "code": "customers: 3 rows\norders: 6 rows, each with a valid customer_id",
+      "options": [
+        "3",
+        "6",
+        "9",
+        "18"
+      ],
+      "correct_index": 3,
+      "explanation": "Each of the six orders matches exactly one customer, and each customer can match multiple orders, so the join returns six rows. It does not create a Cartesian product because the foreign-key condition restricts matches. Predicting cardinality catches accidental many-to-many explosions.",
+      "time_limit_sec": 20,
+      "elo": 1200,
+      "tags": [
+        "sql",
+        "indexes",
+        "normalization",
+        "transactions"
+      ],
+      "concept_tag": "sql-data-modeling"
+    },
+    {
+      "id": "sql-006",
+      "pattern": "output_blitz",
+      "prompt": "What does this aggregate return when the group has rows 10, 20, and NULL?",
+      "language": "sql",
+      "code": "SELECT SUM(amount) FROM payments;",
+      "options": [
+        "30",
+        "NULL",
+        "10",
+        "20"
+      ],
+      "correct_index": 0,
+      "explanation": "SUM ignores NULL values and adds the non-null amounts, producing 30. COUNT(*) would count the NULL row, while COUNT(amount) would not. Confusing these functions is a common source of reporting errors.",
+      "time_limit_sec": 20,
+      "elo": 1250,
+      "tags": [
+        "sql",
+        "indexes",
+        "normalization",
+        "transactions"
+      ],
+      "concept_tag": "sql-data-modeling"
+    },
+    {
+      "id": "sql-007",
+      "pattern": "output_blitz",
+      "prompt": "Which index best supports this query?",
+      "language": "sql",
+      "code": "SELECT * FROM events\nWHERE tenant_id = 7\n  AND created_at >= ?;",
+      "options": [
+        "(payload)",
+        "(created_at, tenant_id)",
+        "(tenant_id, created_at)",
+        "(status)"
+      ],
+      "correct_index": 2,
+      "explanation": "The composite index begins with the equality filter and then supports the time range, matching the query access path. Reversing the columns makes the range leading and less selective for a specific tenant. Indexing payload or status does not help the stated predicates.",
+      "time_limit_sec": 20,
+      "elo": 1300,
+      "tags": [
+        "sql",
+        "indexes",
+        "normalization",
+        "transactions"
+      ],
+      "concept_tag": "sql-data-modeling"
+    },
+    {
+      "id": "sql-008",
+      "pattern": "parsons_order",
+      "prompt": "Order a query that finds customers with above-average order totals.",
+      "language": "sql",
+      "lines": [
+        "WITH totals AS (",
+        "    SELECT customer_id, SUM(amount) AS total",
+        "    FROM orders",
+        "    GROUP BY customer_id",
+        ")",
+        "SELECT customer_id, total",
+        "FROM totals",
+        "WHERE total > (SELECT AVG(total) FROM totals)"
+      ],
+      "distractors": [
+        "GROUP BY total",
+        "WHERE total = AVG(total)"
+      ],
+      "explanation": "First aggregate each customer’s total, then compare those totals with the average of the grouped result. Filtering before aggregation would compare individual orders instead. The common table expression keeps the two logical steps readable and avoids repeating the aggregation.",
+      "time_limit_sec": 30,
+      "elo": 1350,
+      "tags": [
+        "sql",
+        "indexes",
+        "normalization",
+        "transactions"
+      ],
+      "concept_tag": "sql-data-modeling"
+    },
+    {
+      "id": "sql-009",
+      "pattern": "parsons_order",
+      "prompt": "Order a window-function query for running totals.",
+      "language": "sql",
+      "lines": [
+        "SELECT",
+        "    customer_id,",
+        "    created_at,",
+        "    SUM(amount) OVER (",
+        "        PARTITION BY customer_id",
+        "        ORDER BY created_at",
+        "    ) AS running_total",
+        "FROM orders"
+      ],
+      "distractors": [
+        "GROUP BY customer_id",
+        "ORDER BY running_total DESC"
+      ],
+      "explanation": "The window partitions by customer and orders each partition by time, producing a running total without collapsing rows. GROUP BY would return one row per customer and lose individual order detail. Window functions preserve the base row set while adding aggregate context.",
+      "time_limit_sec": 30,
+      "elo": 1400,
+      "tags": [
+        "sql",
+        "indexes",
+        "normalization",
+        "transactions"
+      ],
+      "concept_tag": "sql-data-modeling"
+    },
+    {
+      "id": "sql-010",
+      "pattern": "parsons_order",
+      "prompt": "Order an idempotent upsert sequence.",
+      "language": "sql",
+      "lines": [
+        "BEGIN;",
+        "INSERT INTO inventory(product_id, quantity)",
+        "VALUES (?, ?)",
+        "ON CONFLICT (product_id)",
+        "DO UPDATE SET quantity = inventory.quantity + EXCLUDED.quantity;",
+        "COMMIT;"
+      ],
+      "distractors": [
+        "ROLLBACK;",
+        "DELETE FROM inventory;"
+      ],
+      "explanation": "The insert attempts a new row, while the conflict clause updates the existing quantity by the incoming delta. Wrapping the statement in a transaction makes the operation explicit and retry-safe when paired with an idempotency strategy. Deleting first would destroy unrelated state.",
+      "time_limit_sec": 30,
+      "elo": 1400,
+      "tags": [
+        "sql",
+        "indexes",
+        "normalization",
+        "transactions"
+      ],
+      "concept_tag": "sql-data-modeling"
+    },
+    {
+      "id": "sql-011",
+      "pattern": "spot_the_bug",
+      "prompt": "Which WHERE clause incorrectly removes customers who have no orders?",
+      "language": "sql",
+      "code": "SELECT c.name, o.id\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.status = 'paid';",
+      "buggy_line_numbers": [
+        3
+      ],
+      "explanation": "Filtering the nullable orders side in WHERE turns the left join into an effective inner join because unmatched rows have NULL status. Move the paid condition into the ON clause if you want to preserve customers without paid orders. This distinction is critical for reporting completeness.",
+      "time_limit_sec": 25,
+      "elo": 1500,
+      "tags": [
+        "sql",
+        "indexes",
+        "normalization",
+        "transactions"
+      ],
+      "concept_tag": "sql-data-modeling"
+    },
+    {
+      "id": "sql-012",
+      "pattern": "architecture_tradeoff",
+      "scenario": "You are designing an analytics dashboard with heavy read traffic and changing report shapes.",
+      "constraints": [
+        "queries are read-heavy",
+        "updates are frequent",
+        "report latency matters"
+      ],
+      "options": [
+        {
+          "label": "Fully normalized OLTP schema",
+          "detail": "Strong invariants but reports may require many joins and aggregations."
+        },
+        {
+          "label": "Denormalized star schema",
+          "detail": "Fewer joins and faster reports, with deliberate ETL synchronization."
+        },
+        {
+          "label": "No indexes or aggregates",
+          "detail": "Simple writes but unacceptable scan cost at scale."
+        }
+      ],
+      "correct_index": 1,
+      "explanation": "A denormalized star schema reduces join complexity for repeatable analytics queries and is a common fit for read-heavy reporting. The cost is synchronization and storage, which should be handled by a deliberate ETL process. Fully normalized tables remain valuable for transactional integrity.",
+      "time_limit_sec": 35,
+      "elo": 1550,
+      "tags": [
+        "sql",
+        "indexes",
+        "normalization",
+        "transactions"
+      ],
+      "concept_tag": "sql-data-modeling"
+    }
+  ]
+}

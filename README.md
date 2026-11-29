@@ -204,13 +204,14 @@ A chapter must contain:
 
 Packs may include `authors`, `license`, `repository`, `source_url`, and `adapted_from`. These credits are shown in the Library, lesson header, exercise feedback, and Repos screen. Existing packs without provenance remain valid.
 
-Vyuha ships with three packs:
+Vyuha ships with four packs:
 
 | Pack | Local manifest | Chapters |
 |---|---|---|
 | **Vyuha Core Engineering Packs** | `/plugins/index.json` | System Design Trade-Offs, SQL Query Traps, Rust Ownership Blitz |
 | **30 Days of Python** | `/plugins/python-30-days-index.json` | Python Fundamentals |
 | **Path to Senior Engineer Handbook** | `/plugins/path-to-senior-engineer-index.json` | Senior System Design, Debugging & Code Review, Leadership & Communication |
+| **FAANG & Product Company Interview Prep** | `/plugins/faang-product-interview-prep-index.json` | 8-week intermediate plan: coding patterns, SQL/data modeling, system design, and interview judgment |
 
 ### Install a pack
 
@@ -225,6 +226,7 @@ For a local dev server, example URLs are:
 http://localhost:3000/plugins/index.json
 http://localhost:3000/plugins/python-30-days-index.json
 http://localhost:3000/plugins/path-to-senior-engineer-index.json
+http://localhost:3000/plugins/faang-product-interview-prep-index.json
 ```
 
 Public remote packs must use HTTPS. HTTP is allowed for relative URLs, localhost, same-origin development, and private LAN addresses.

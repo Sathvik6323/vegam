@@ -13,6 +13,7 @@ const BUNDLED = [
   '/plugins/index.json',
   '/plugins/python-30-days-index.json',
   '/plugins/path-to-senior-engineer-index.json',
+  '/plugins/faang-product-interview-prep-index.json',
 ];
 
 interface CatalogEntry { url: string; meta: any | null; }

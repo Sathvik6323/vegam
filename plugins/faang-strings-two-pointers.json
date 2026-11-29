@@ -1,0 +1,355 @@
+{
+  "meta": {
+    "id": "faang-strings-two-pointers",
+    "title": "Strings, Two Pointers & Sliding Windows",
+    "category": "Algorithms",
+    "difficulty": "Intermediate",
+    "estimated_minutes": 25,
+    "tags": [
+      "strings",
+      "two-pointers",
+      "sliding-window",
+      "anagrams"
+    ],
+    "concept_tag": "strings-windows"
+  },
+  "lesson": {
+    "title": "Maintain the Invariant, Move the Pointer",
+    "objective": "Use two pointers and frequency maps to solve palindrome, anagram, subsequence, and unique-substring problems without recomputing every candidate.",
+    "concepts": [
+      {
+        "title": "Two pointers encode a direction of proof",
+        "body": "For palindromes, compare symmetric characters and move inward. For sorted arrays, move the pointer that can improve the current measurement. The key is knowing why the discarded side can never produce a better answer.",
+        "example": "If left + right is too small, only moving left can increase the sum."
+      },
+      {
+        "title": "A sliding window has expand and shrink rules",
+        "body": "Define what makes the window valid before coding. Expand the right edge to include candidates, then move the left edge only while validity is broken. Record answers at the correct point in the loop.",
+        "example": "Longest unique substring shrinks while the new character count exceeds one."
+      },
+      {
+        "title": "Frequency maps make anagrams comparable",
+        "body": "Two strings are anagrams when every character count matches. A fixed-size count array is efficient for small alphabets; a hash map handles arbitrary Unicode-like symbol sets without assuming contiguous character codes.",
+        "example": "anagram_key(s) = sorted character counts, not sorted prose."
+      },
+      {
+        "title": "Subsequence matching is greedy and linear",
+        "body": "Scan the target once while advancing through the pattern whenever a match appears. Taking the earliest possible match leaves the most room for later characters, so no backtracking is required.",
+        "example": "pattern ace is a subsequence of abcde because matches occur in order."
+      }
+    ]
+  },
+  "exercises": [
+    {
+      "id": "str-001",
+      "pattern": "fill_blank",
+      "prompt": "Complete the pointer movement for a palindrome check.",
+      "language": "python",
+      "template": "if s[left] != s[right]: return {{0}}",
+      "blanks": [
+        "False"
+      ],
+      "decoys": [
+        "True",
+        "None",
+        "left"
+      ],
+      "explanation": "A mismatch proves the string is not a palindrome, so return False immediately. Matching symmetric characters allow both pointers to move inward. Returning True on a mismatch would incorrectly accept many non-palindromes.",
+      "time_limit_sec": 20,
+      "elo": 950,
+      "tags": [
+        "strings",
+        "two-pointers",
+        "sliding-window",
+        "anagrams"
+      ],
+      "concept_tag": "strings-windows"
+    },
+    {
+      "id": "str-002",
+      "pattern": "fill_blank",
+      "prompt": "Complete the shrink rule for the longest substring without repeats.",
+      "language": "python",
+      "template": "while window[s[right]] > {{0}}:",
+      "blanks": [
+        "1"
+      ],
+      "decoys": [
+        "0",
+        "2",
+        "len(window)"
+      ],
+      "explanation": "A valid unique-character window may contain each character at most once. After adding the right character, shrink while its count exceeds one. This restores the invariant and ensures the recorded window length is valid.",
+      "time_limit_sec": 20,
+      "elo": 1000,
+      "tags": [
+        "strings",
+        "two-pointers",
+        "sliding-window",
+        "anagrams"
+      ],
+      "concept_tag": "strings-windows"
+    },
+    {
+      "id": "str-003",
+      "pattern": "fill_blank",
+      "prompt": "Complete the canonical anagram key for lowercase English strings.",
+      "language": "python",
+      "template": "key = tuple({{0}})",
+      "blanks": [
+        "counts"
+      ],
+      "decoys": [
+        "s",
+        "sorted(s)",
+        "len(s)"
+      ],
+      "explanation": "A tuple of character counts is canonical: equal keys mean equal frequencies and therefore anagrams. Sorting the string also works but costs more. Using length alone ignores which characters occur and creates false groups.",
+      "time_limit_sec": 20,
+      "elo": 1050,
+      "tags": [
+        "strings",
+        "two-pointers",
+        "sliding-window",
+        "anagrams"
+      ],
+      "concept_tag": "strings-windows"
+    },
+    {
+      "id": "str-004",
+      "pattern": "fill_blank",
+      "prompt": "Complete the subsequence pointer update.",
+      "language": "python",
+      "template": "if pattern[j] == text[i]: {{0}}",
+      "blanks": [
+        "j += 1"
+      ],
+      "decoys": [
+        "i += 1",
+        "j = 0",
+        "return False"
+      ],
+      "explanation": "When characters match, advance the pattern pointer to seek the next required character. The text pointer advances every iteration. Resetting j would lose progress, while returning False would reject valid later matches.",
+      "time_limit_sec": 20,
+      "elo": 1100,
+      "tags": [
+        "strings",
+        "two-pointers",
+        "sliding-window",
+        "anagrams"
+      ],
+      "concept_tag": "strings-windows"
+    },
+    {
+      "id": "str-005",
+      "pattern": "output_blitz",
+      "prompt": "What is the length of the longest unique substring?",
+      "language": "python",
+      "code": "s = \"abcabcbb\"\n# sliding window tracks last seen index",
+      "options": [
+        "3",
+        "4",
+        "6",
+        "8"
+      ],
+      "correct_index": 0,
+      "explanation": "The longest substring without repeated characters is abc, with length three. Later windows such as bca also have length three, but none reaches four. A sliding window avoids checking every substring independently and keeps the answer linear.",
+      "time_limit_sec": 20,
+      "elo": 1200,
+      "tags": [
+        "strings",
+        "two-pointers",
+        "sliding-window",
+        "anagrams"
+      ],
+      "concept_tag": "strings-windows"
+    },
+    {
+      "id": "str-006",
+      "pattern": "output_blitz",
+      "prompt": "Are these strings anagrams?",
+      "language": "python",
+      "code": "a = 'listen'\nb = 'silent'",
+      "options": [
+        "Yes",
+        "No",
+        "Only if sorted",
+        "Cannot be determined"
+      ],
+      "correct_index": 0,
+      "explanation": "Both strings contain the same letters with identical counts, so they are anagrams. Sorting is one way to test this, not a condition for the answer. Frequency maps reach the same conclusion in linear time.",
+      "time_limit_sec": 20,
+      "elo": 1250,
+      "tags": [
+        "strings",
+        "two-pointers",
+        "sliding-window",
+        "anagrams"
+      ],
+      "concept_tag": "strings-windows"
+    },
+    {
+      "id": "str-007",
+      "pattern": "output_blitz",
+      "prompt": "Is ace a subsequence of abcde?",
+      "language": "python",
+      "code": "pattern = 'ace'\ntext = 'abcde'",
+      "options": [
+        "Yes",
+        "No",
+        "Only with rearrangement",
+        "Only if adjacent"
+      ],
+      "correct_index": 0,
+      "explanation": "The characters a, c, and e appear in order, so ace is a subsequence. They do not need to be adjacent. A single greedy scan finds those matches and proves no rearrangement is necessary.",
+      "time_limit_sec": 20,
+      "elo": 1300,
+      "tags": [
+        "strings",
+        "two-pointers",
+        "sliding-window",
+        "anagrams"
+      ],
+      "concept_tag": "strings-windows"
+    },
+    {
+      "id": "str-008",
+      "pattern": "parsons_order",
+      "prompt": "Order the lines to reverse a string in place.",
+      "language": "python",
+      "lines": [
+        "left, right = 0, len(chars) - 1",
+        "while left < right:",
+        "    chars[left], chars[right] = chars[right], chars[left]",
+        "    left += 1",
+        "    right -= 1"
+      ],
+      "distractors": [
+        "chars.reverse()",
+        "return chars[:]"
+      ],
+      "explanation": "Initialize symmetric bounds, swap while they have not crossed, then move both inward. Tuple assignment performs the swap without a temporary variable. The loop stops before the middle character is needlessly swapped with itself.",
+      "time_limit_sec": 30,
+      "elo": 1350,
+      "tags": [
+        "strings",
+        "two-pointers",
+        "sliding-window",
+        "anagrams"
+      ],
+      "concept_tag": "strings-windows"
+    },
+    {
+      "id": "str-009",
+      "pattern": "parsons_order",
+      "prompt": "Order the core sliding-window loop for unique characters.",
+      "language": "python",
+      "lines": [
+        "last = {}",
+        "left = 0",
+        "best = 0",
+        "for right, ch in enumerate(s):",
+        "    if ch in last: left = max(left, last[ch] + 1)",
+        "    last[ch] = right",
+        "    best = max(best, right - left + 1)"
+      ],
+      "distractors": [
+        "left = right",
+        "best = len(s)"
+      ],
+      "explanation": "Track each character’s latest index, move left past a repeated character, update the latest position, and record the valid window length. Taking max prevents left from moving backward. This one-pass structure avoids nested substring scans.",
+      "time_limit_sec": 30,
+      "elo": 1400,
+      "tags": [
+        "strings",
+        "two-pointers",
+        "sliding-window",
+        "anagrams"
+      ],
+      "concept_tag": "strings-windows"
+    },
+    {
+      "id": "str-010",
+      "pattern": "parsons_order",
+      "prompt": "Order a two-pointer palindrome check.",
+      "language": "python",
+      "lines": [
+        "left, right = 0, len(s) - 1",
+        "while left < right:",
+        "    if s[left] != s[right]: return False",
+        "    left += 1",
+        "    right -= 1",
+        "return True"
+      ],
+      "distractors": [
+        "return False",
+        "left = len(s) - 1"
+      ],
+      "explanation": "Compare symmetric characters and stop on the first mismatch. If every pair matches until the pointers meet or cross, the string is a palindrome. Moving only one pointer would compare the wrong pairs and could miss asymmetry.",
+      "time_limit_sec": 30,
+      "elo": 1400,
+      "tags": [
+        "strings",
+        "two-pointers",
+        "sliding-window",
+        "anagrams"
+      ],
+      "concept_tag": "strings-windows"
+    },
+    {
+      "id": "str-011",
+      "pattern": "spot_the_bug",
+      "prompt": "Which line causes the window to retain a stale character count?",
+      "language": "python",
+      "code": "def longest_unique(s):\n    left = 0\n    count = {}\n    best = 0\n    for right, ch in enumerate(s):\n        count[ch] = count.get(ch, 0) + 1\n        while ch in count and count[ch] > 1:\n            count[s[left]] -= 1\n            left += 1\n        best = max(best, right - left + 1)\n    return best",
+      "buggy_line_numbers": [
+        6
+      ],
+      "explanation": "The shrink loop never removes a character whose count reaches zero, so stale keys remain and later checks can behave incorrectly. Deleting zero-count entries keeps the map aligned with the actual window. Without that cleanup, the invariant is not represented faithfully.",
+      "time_limit_sec": 25,
+      "elo": 1500,
+      "tags": [
+        "strings",
+        "two-pointers",
+        "sliding-window",
+        "anagrams"
+      ],
+      "concept_tag": "strings-windows"
+    },
+    {
+      "id": "str-012",
+      "pattern": "architecture_tradeoff",
+      "scenario": "You need repeated exact substring searches in a very large immutable text corpus.",
+      "constraints": [
+        "many queries",
+        "exact matches required",
+        "memory is limited but preprocessing is allowed"
+      ],
+      "options": [
+        {
+          "label": "Compare every substring",
+          "detail": "No index memory, but each query can scan large amounts of text."
+        },
+        {
+          "label": "Rolling hash index",
+          "detail": "Fast candidate lookup with low memory, but collisions need verification."
+        },
+        {
+          "label": "Store every substring",
+          "detail": "Fast lookup but memory grows toward quadratic size."
+        }
+      ],
+      "correct_index": 1,
+      "explanation": "A rolling-hash index gives fast candidate lookup without storing every substring. Exactness still requires verifying hash matches because collisions are possible. Storing all substrings is usually quadratic, while direct comparison repeats too much work across many queries.",
+      "time_limit_sec": 35,
+      "elo": 1550,
+      "tags": [
+        "strings",
+        "two-pointers",
+        "sliding-window",
+        "anagrams"
+      ],
+      "concept_tag": "strings-windows"
+    }
+  ]
+}

@@ -1,0 +1,361 @@
+{
+  "meta": {
+    "id": "faang-graphs",
+    "title": "Graphs, BFS & DFS",
+    "category": "Algorithms",
+    "difficulty": "Intermediate",
+    "estimated_minutes": 25,
+    "tags": [
+      "graph",
+      "bfs",
+      "dfs",
+      "union-find"
+    ],
+    "concept_tag": "graphs-traversal"
+  },
+  "lesson": {
+    "title": "Model Relationships, Then Choose the Traversal",
+    "objective": "Represent graphs explicitly, use BFS for unweighted shortest paths, DFS for reachability and ordering, and union-find for repeated connectivity questions.",
+    "concepts": [
+      {
+        "title": "Representation determines cost",
+        "body": "An adjacency list stores only existing edges and is usually preferred for sparse graphs. A matrix gives constant-time edge checks but consumes quadratic memory. Choose based on density and the operations the problem performs most.",
+        "example": "social graph with few edges per user -> adjacency list"
+      },
+      {
+        "title": "BFS discovers distance layers",
+        "body": "A queue processes nodes in nondecreasing distance from the source in an unweighted graph. Mark visited when enqueueing to prevent duplicate work and cycles. The first visit to a node is therefore a shortest-path visit.",
+        "example": "dist[neighbor] = dist[node] + 1"
+      },
+      {
+        "title": "DFS exposes structure and ordering",
+        "body": "Depth-first traversal follows one branch before backtracking. It is useful for reachability, cycle detection, and topological sorting when paired with finish times or indegree tracking. Recursion depth can become a practical limit.",
+        "example": "visited.add(node); for neighbor: dfs(neighbor)"
+      },
+      {
+        "title": "Union-find answers connectivity incrementally",
+        "body": "Union-find maintains component representatives and merges sets with path compression and union by rank. It is ideal when edges arrive over time and the question is whether two nodes are already connected.",
+        "example": "if find(a) != find(b): union(a, b)"
+      }
+    ]
+  },
+  "exercises": [
+    {
+      "id": "grf-001",
+      "pattern": "fill_blank",
+      "prompt": "Complete the visited update when discovering a graph neighbor.",
+      "language": "python",
+      "template": "visited.{{0}}(neighbor)",
+      "blanks": [
+        "add"
+      ],
+      "decoys": [
+        "append",
+        "remove",
+        "pop"
+      ],
+      "explanation": "A set provides constant-time membership checks and prevents a node from being queued repeatedly. Marking on discovery, rather than after processing, avoids duplicate enqueues from multiple predecessors. This is essential for both correctness and linear traversal.",
+      "time_limit_sec": 20,
+      "elo": 950,
+      "tags": [
+        "graph",
+        "bfs",
+        "dfs",
+        "union-find"
+      ],
+      "concept_tag": "graphs-traversal"
+    },
+    {
+      "id": "grf-002",
+      "pattern": "fill_blank",
+      "prompt": "Complete the BFS distance update.",
+      "language": "python",
+      "template": "dist[neighbor] = dist[node] + {{0}}",
+      "blanks": [
+        "1"
+      ],
+      "decoys": [
+        "0",
+        "2",
+        "dist[node]"
+      ],
+      "explanation": "Every edge in an unweighted graph has unit cost, so a neighbor is one step farther than the current node. Adding one preserves the distance-layer invariant. BFS can then claim the first discovered distance is shortest.",
+      "time_limit_sec": 20,
+      "elo": 1000,
+      "tags": [
+        "graph",
+        "bfs",
+        "dfs",
+        "union-find"
+      ],
+      "concept_tag": "graphs-traversal"
+    },
+    {
+      "id": "grf-003",
+      "pattern": "fill_blank",
+      "prompt": "Complete the recursive DFS call.",
+      "language": "python",
+      "template": "{{0}}(neighbor)",
+      "blanks": [
+        "dfs"
+      ],
+      "decoys": [
+        "bfs",
+        "queue",
+        "print"
+      ],
+      "explanation": "DFS recursively explores the neighbor before returning to the current node. Calling bfs would change the traversal order and require a different frontier structure. The recursive call must use the same visited set to avoid cycles.",
+      "time_limit_sec": 20,
+      "elo": 1050,
+      "tags": [
+        "graph",
+        "bfs",
+        "dfs",
+        "union-find"
+      ],
+      "concept_tag": "graphs-traversal"
+    },
+    {
+      "id": "grf-004",
+      "pattern": "fill_blank",
+      "prompt": "Complete the union-find merge condition.",
+      "language": "python",
+      "template": "if find(a) != find({{0}}): union(a, b)",
+      "blanks": [
+        "b"
+      ],
+      "decoys": [
+        "a",
+        "root",
+        "None"
+      ],
+      "explanation": "Two nodes already sharing a root are in the same component, so another union is unnecessary. Comparing find(a) with find(b) tests connectivity through representatives. Skipping equal roots avoids redundant work and preserves the component count.",
+      "time_limit_sec": 20,
+      "elo": 1100,
+      "tags": [
+        "graph",
+        "bfs",
+        "dfs",
+        "union-find"
+      ],
+      "concept_tag": "graphs-traversal"
+    },
+    {
+      "id": "grf-005",
+      "pattern": "output_blitz",
+      "prompt": "What is the shortest distance from A to D?",
+      "language": "text",
+      "code": "edges: A-B, B-C, C-D, A-C",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "1"
+      ],
+      "correct_index": 1,
+      "explanation": "The path A -> C -> D uses two edges, so the shortest distance is two. The longer route through B is valid but not minimal. BFS discovers C directly from A before processing deeper layers, which is why it finds the shortest unweighted path.",
+      "time_limit_sec": 20,
+      "elo": 1200,
+      "tags": [
+        "graph",
+        "bfs",
+        "dfs",
+        "union-find"
+      ],
+      "concept_tag": "graphs-traversal"
+    },
+    {
+      "id": "grf-006",
+      "pattern": "output_blitz",
+      "prompt": "Does this directed graph contain a cycle?",
+      "language": "text",
+      "code": "edges: 1->2, 2->3, 3->1",
+      "options": [
+        "Yes",
+        "No",
+        "Only if 1 is removed",
+        "Cannot be determined"
+      ],
+      "correct_index": 0,
+      "explanation": "The path 1 -> 2 -> 3 -> 1 returns to a node already on the current DFS path, which proves a directed cycle. A globally visited node alone is not enough; cycle detection must distinguish an active recursion path from a completed branch.",
+      "time_limit_sec": 20,
+      "elo": 1250,
+      "tags": [
+        "graph",
+        "bfs",
+        "dfs",
+        "union-find"
+      ],
+      "concept_tag": "graphs-traversal"
+    },
+    {
+      "id": "grf-007",
+      "pattern": "output_blitz",
+      "prompt": "How many connected components are there?",
+      "language": "text",
+      "code": "nodes 1..6; edges: 1-2, 2-3, 4-5",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "1"
+      ],
+      "correct_index": 0,
+      "explanation": "The components are {1,2,3}, {4,5}, and {6}, so there are three. An isolated node still counts as its own component. Forgetting unvisited nodes after traversing edges would undercount the result.",
+      "time_limit_sec": 20,
+      "elo": 1300,
+      "tags": [
+        "graph",
+        "bfs",
+        "dfs",
+        "union-find"
+      ],
+      "concept_tag": "graphs-traversal"
+    },
+    {
+      "id": "grf-008",
+      "pattern": "parsons_order",
+      "prompt": "Order the BFS frontier loop.",
+      "language": "python",
+      "lines": [
+        "queue = deque([start])",
+        "visited = {start}",
+        "while queue:",
+        "    node = queue.popleft()",
+        "    for neighbor in graph[node]:",
+        "        if neighbor not in visited:",
+        "            visited.add(neighbor)",
+        "            queue.append(neighbor)"
+      ],
+      "distractors": [
+        "queue.pop()",
+        "visited.remove(neighbor)"
+      ],
+      "explanation": "Initialize the source, process the oldest frontier node, and enqueue each unseen neighbor exactly once. Using pop would turn the queue into a stack and destroy BFS distance ordering. Marking before enqueue prevents duplicates from converging paths.",
+      "time_limit_sec": 30,
+      "elo": 1350,
+      "tags": [
+        "graph",
+        "bfs",
+        "dfs",
+        "union-find"
+      ],
+      "concept_tag": "graphs-traversal"
+    },
+    {
+      "id": "grf-009",
+      "pattern": "parsons_order",
+      "prompt": "Order a recursive DFS traversal.",
+      "language": "python",
+      "lines": [
+        "def dfs(node):",
+        "    if node in visited: return",
+        "    visited.add(node)",
+        "    result.append(node)",
+        "    for neighbor in graph[node]:",
+        "        dfs(neighbor)",
+        "return result"
+      ],
+      "distractors": [
+        "queue.append(node)",
+        "visited.clear()"
+      ],
+      "explanation": "DFS records a node after the visited guard, then explores each neighbor before returning. The guard handles cycles and convergent paths. Appending before recursion gives preorder; moving it after the loop would produce a different traversal order.",
+      "time_limit_sec": 30,
+      "elo": 1400,
+      "tags": [
+        "graph",
+        "bfs",
+        "dfs",
+        "union-find"
+      ],
+      "concept_tag": "graphs-traversal"
+    },
+    {
+      "id": "grf-010",
+      "pattern": "parsons_order",
+      "prompt": "Order Kahn’s topological-sort core.",
+      "language": "python",
+      "lines": [
+        "indegree = compute_indegrees(graph)",
+        "queue = nodes_with_zero_indegree",
+        "result = []",
+        "while queue:",
+        "    node = queue.popleft()",
+        "    result.append(node)",
+        "    for neighbor in graph[node]:",
+        "        indegree[neighbor] -= 1",
+        "        if indegree[neighbor] == 0: queue.append(neighbor)"
+      ],
+      "distractors": [
+        "indegree[node] += 1",
+        "result.insert(0, node)"
+      ],
+      "explanation": "Begin with nodes that have no prerequisites, remove them, and decrement their outgoing neighbors. A node enters the queue only when all prerequisites are gone. If the result is shorter than the node count, the graph contains a cycle.",
+      "time_limit_sec": 30,
+      "elo": 1400,
+      "tags": [
+        "graph",
+        "bfs",
+        "dfs",
+        "union-find"
+      ],
+      "concept_tag": "graphs-traversal"
+    },
+    {
+      "id": "grf-011",
+      "pattern": "spot_the_bug",
+      "prompt": "Which line can cause repeated processing or infinite traversal?",
+      "language": "python",
+      "code": "def bfs(start):\n    queue = [start]\n    while queue:\n        node = queue.pop(0)\n        print(node)\n        for neighbor in graph[node]:\n            queue.append(neighbor)",
+      "buggy_line_numbers": [
+        5
+      ],
+      "explanation": "The code enqueues every neighbor without recording visited nodes, so cycles and shared neighbors cause repeated processing. A visited set must be updated before enqueueing. Without it, the queue can grow indefinitely even in a small cyclic graph.",
+      "time_limit_sec": 25,
+      "elo": 1500,
+      "tags": [
+        "graph",
+        "bfs",
+        "dfs",
+        "union-find"
+      ],
+      "concept_tag": "graphs-traversal"
+    },
+    {
+      "id": "grf-012",
+      "pattern": "architecture_tradeoff",
+      "scenario": "You are building a sparse social graph with hundreds of millions of users.",
+      "constraints": [
+        "edges per user are small",
+        "neighbor iteration is frequent",
+        "memory cost dominates"
+      ],
+      "options": [
+        {
+          "label": "Adjacency matrix",
+          "detail": "Constant edge checks but quadratic memory is infeasible at this scale."
+        },
+        {
+          "label": "Adjacency list",
+          "detail": "Stores existing edges and supports efficient neighbor iteration."
+        },
+        {
+          "label": "Edge list only",
+          "detail": "Compact storage but neighbor lookup requires repeated scans."
+        }
+      ],
+      "correct_index": 1,
+      "explanation": "An adjacency list stores only real relationships and makes neighbor iteration natural for feeds and recommendations. A matrix would require impossible quadratic memory. An edge list is useful for some bulk algorithms but poor for repeated per-user traversal.",
+      "time_limit_sec": 35,
+      "elo": 1550,
+      "tags": [
+        "graph",
+        "bfs",
+        "dfs",
+        "union-find"
+      ],
+      "concept_tag": "graphs-traversal"
+    }
+  ]
+}

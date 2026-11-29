@@ -1,0 +1,350 @@
+{
+  "meta": {
+    "id": "faang-complexity-arrays-hashing",
+    "title": "Complexity, Arrays & Hashing",
+    "category": "Data Structures",
+    "difficulty": "Intermediate",
+    "estimated_minutes": 25,
+    "tags": [
+      "complexity",
+      "arrays",
+      "hash-map",
+      "prefix-sum"
+    ],
+    "concept_tag": "arrays-hashing"
+  },
+  "lesson": {
+    "title": "Choose the Data Structure That Makes the Work Cheap",
+    "objective": "Reason about time and space precisely, then use hash maps, prefix sums, and window invariants to avoid repeated work.",
+    "concepts": [
+      {
+        "title": "Big-O describes growth, not constants",
+        "body": "Compare how work scales as input grows. A linear scan is O(n); a hash lookup is average O(1), but collisions can degrade it. State worst, expected, and amortized costs separately.",
+        "example": "Appending to a dynamic array is amortized O(1), although one resize can copy every element."
+      },
+      {
+        "title": "Hash maps trade memory for lookup",
+        "body": "Use a map when the question asks whether a value exists, how often it occurs, or which earlier item complements the current one. Average constant lookup is useful, but keys must be stable and hashable.",
+        "example": "two_sum stores value -> index, then checks target - current."
+      },
+      {
+        "title": "Prefix sums answer range questions",
+        "body": "A prefix sum stores the total up to each index. The sum from l to r becomes prefix[r + 1] - prefix[l]. A prefix-frequency map extends the same idea to count subarrays with a target sum.",
+        "example": "range_sum(l, r) = prefix[r + 1] - prefix[l]"
+      },
+      {
+        "title": "Window invariants prevent rescanning",
+        "body": "A sliding window moves left and right pointers while preserving a stated condition. Expand until the condition breaks, then shrink only while needed. Each element should enter and leave at most once.",
+        "example": "For at most K distinct values, shrink while distinct > K."
+      }
+    ]
+  },
+  "exercises": [
+    {
+      "id": "arr-001",
+      "pattern": "fill_blank",
+      "prompt": "Complete the average-case complexity of a hash-map lookup.",
+      "language": "text",
+      "template": "A hash-map lookup is O({{0}}) on average.",
+      "blanks": [
+        "1"
+      ],
+      "decoys": [
+        "n",
+        "log n",
+        "n log n"
+      ],
+      "explanation": "Hash lookup computes a key hash and probes a bucket, so expected work is constant. It is not guaranteed because many collisions can force a longer probe. Interview answers should say average O(1), not absolute O(1).",
+      "time_limit_sec": 20,
+      "elo": 950,
+      "tags": [
+        "complexity",
+        "arrays",
+        "hash-map",
+        "prefix-sum"
+      ],
+      "concept_tag": "arrays-hashing"
+    },
+    {
+      "id": "arr-002",
+      "pattern": "fill_blank",
+      "prompt": "Complete the complement lookup used in a two-sum solution.",
+      "language": "python",
+      "template": "need = {{0}} - value",
+      "blanks": [
+        "target"
+      ],
+      "decoys": [
+        "value",
+        "need",
+        "index"
+      ],
+      "explanation": "Subtracting the current value from the target gives the exact complement required to complete the pair. A map can then answer whether that complement appeared earlier. This avoids the quadratic nested scan and preserves the core invariant.",
+      "time_limit_sec": 20,
+      "elo": 1000,
+      "tags": [
+        "complexity",
+        "arrays",
+        "hash-map",
+        "prefix-sum"
+      ],
+      "concept_tag": "arrays-hashing"
+    },
+    {
+      "id": "arr-003",
+      "pattern": "fill_blank",
+      "prompt": "Complete the prefix-sum recurrence.",
+      "language": "python",
+      "template": "prefix[i + 1] = prefix[i] + {{0}}",
+      "blanks": [
+        "nums[i]"
+      ],
+      "decoys": [
+        "i",
+        "prefix[i]",
+        "nums[i - 1]"
+      ],
+      "explanation": "Each prefix entry adds the current array value to the previous total. The extra leading zero makes range subtraction simple and handles empty ranges cleanly. Off-by-one mistakes here corrupt every later range answer.",
+      "time_limit_sec": 20,
+      "elo": 1050,
+      "tags": [
+        "complexity",
+        "arrays",
+        "hash-map",
+        "prefix-sum"
+      ],
+      "concept_tag": "arrays-hashing"
+    },
+    {
+      "id": "arr-004",
+      "pattern": "fill_blank",
+      "prompt": "Complete the shrink condition for a window allowing at most K distinct values.",
+      "language": "python",
+      "template": "while len(freq) > {{0}}:",
+      "blanks": [
+        "K"
+      ],
+      "decoys": [
+        "0",
+        "K - 1",
+        "len(freq)"
+      ],
+      "explanation": "The window is valid only when its distinct count is at most K. Shrinking while the count exceeds K restores the invariant without discarding valid windows. Each pointer still moves monotonically, preserving linear time.",
+      "time_limit_sec": 20,
+      "elo": 1100,
+      "tags": [
+        "complexity",
+        "arrays",
+        "hash-map",
+        "prefix-sum"
+      ],
+      "concept_tag": "arrays-hashing"
+    },
+    {
+      "id": "arr-005",
+      "pattern": "output_blitz",
+      "prompt": "What is the amortized complexity of appending to a dynamic array?",
+      "language": "text",
+      "code": "append(value)",
+      "options": [
+        "O(1)",
+        "O(log n)",
+        "O(n)",
+        "O(n log n)"
+      ],
+      "correct_index": 0,
+      "explanation": "Most appends write one free slot, so their amortized cost is constant. Occasional resizing copies all elements, but those expensive copies are spread across many cheap appends. Worst-case single append remains O(n), which is a different claim.",
+      "time_limit_sec": 20,
+      "elo": 1200,
+      "tags": [
+        "complexity",
+        "arrays",
+        "hash-map",
+        "prefix-sum"
+      ],
+      "concept_tag": "arrays-hashing"
+    },
+    {
+      "id": "arr-006",
+      "pattern": "output_blitz",
+      "prompt": "What does the frequency map contain after this code runs?",
+      "language": "python",
+      "code": "freq = {}\nfor x in ['a', 'b', 'a']:\n    freq[x] = freq.get(x, 0) + 1\nprint(freq)",
+      "options": [
+        "{'a': 2, 'b': 1}",
+        "{'a': 1, 'b': 1}",
+        "{'a': 2}",
+        "{'b': 1}"
+      ],
+      "correct_index": 0,
+      "explanation": "The loop increments the stored count for every occurrence, so a appears twice and b once. Using get with a zero default avoids a missing-key branch. Printing the map directly shows both frequencies rather than only one category.",
+      "time_limit_sec": 20,
+      "elo": 1250,
+      "tags": [
+        "complexity",
+        "arrays",
+        "hash-map",
+        "prefix-sum"
+      ],
+      "concept_tag": "arrays-hashing"
+    },
+    {
+      "id": "arr-007",
+      "pattern": "output_blitz",
+      "prompt": "How many contiguous subarrays sum to 3?",
+      "language": "python",
+      "code": "nums = [1, 2, 1]\n# algorithm uses prefix frequency map",
+      "options": [
+        "2",
+        "3",
+        "1",
+        "0"
+      ],
+      "correct_index": 0,
+      "explanation": "The valid subarrays are [1, 2] and [2, 1], so the answer is two. A prefix-frequency map records earlier totals and checks whether current_total - target appeared before. Counting occurrences matters because multiple prefixes can produce multiple valid subarrays.",
+      "time_limit_sec": 20,
+      "elo": 1300,
+      "tags": [
+        "complexity",
+        "arrays",
+        "hash-map",
+        "prefix-sum"
+      ],
+      "concept_tag": "arrays-hashing"
+    },
+    {
+      "id": "arr-008",
+      "pattern": "parsons_order",
+      "prompt": "Order the lines to count frequencies in one pass.",
+      "language": "python",
+      "lines": [
+        "freq = {}",
+        "for value in nums:",
+        "    freq[value] = freq.get(value, 0) + 1",
+        "return freq"
+      ],
+      "distractors": [
+        "return nums",
+        "freq = []"
+      ],
+      "explanation": "Initialize the map, iterate once, increment each value, then return the completed frequencies. A list would require repeated searches and lose the constant-time update. The one-pass structure is what makes the solution linear.",
+      "time_limit_sec": 30,
+      "elo": 1350,
+      "tags": [
+        "complexity",
+        "arrays",
+        "hash-map",
+        "prefix-sum"
+      ],
+      "concept_tag": "arrays-hashing"
+    },
+    {
+      "id": "arr-009",
+      "pattern": "parsons_order",
+      "prompt": "Order the core lines of a hash-map two-sum solution.",
+      "language": "python",
+      "lines": [
+        "seen = {}",
+        "for i, value in enumerate(nums):",
+        "    need = target - value",
+        "    if need in seen: return [seen[need], i]",
+        "    seen[value] = i"
+      ],
+      "distractors": [
+        "return list(seen)",
+        "seen.add(value)"
+      ],
+      "explanation": "Store each processed value with its index, compute the complement, and check before inserting the current value. Checking first prevents an element from pairing with itself. The final insertion makes the current value available to future iterations.",
+      "time_limit_sec": 30,
+      "elo": 1400,
+      "tags": [
+        "complexity",
+        "arrays",
+        "hash-map",
+        "prefix-sum"
+      ],
+      "concept_tag": "arrays-hashing"
+    },
+    {
+      "id": "arr-010",
+      "pattern": "parsons_order",
+      "prompt": "Order the lines that build a prefix-sum array.",
+      "language": "python",
+      "lines": [
+        "prefix = [0]",
+        "for value in nums:",
+        "    prefix.append(prefix[-1] + value)",
+        "return prefix"
+      ],
+      "distractors": [
+        "prefix.append(value)",
+        "prefix = nums[:]"
+      ],
+      "explanation": "The leading zero represents the empty prefix. Each append adds the current value to the last accumulated total. Returning only raw values would lose the range-subtraction property that makes prefix sums useful.",
+      "time_limit_sec": 30,
+      "elo": 1400,
+      "tags": [
+        "complexity",
+        "arrays",
+        "hash-map",
+        "prefix-sum"
+      ],
+      "concept_tag": "arrays-hashing"
+    },
+    {
+      "id": "arr-011",
+      "pattern": "spot_the_bug",
+      "prompt": "Which line has an off-by-one error in this range-sum code?",
+      "language": "python",
+      "code": "def range_sum(nums, l, r):\n    prefix = [0]\n    for x in nums:\n        prefix.append(prefix[-1] + x)\n    return prefix[r] - prefix[l]",
+      "buggy_line_numbers": [
+        4
+      ],
+      "explanation": "The inclusive range ending at r needs prefix[r + 1], not prefix[r]. Using prefix[r] drops the final element from the range. The leading zero makes the subtraction correct only when the upper prefix index is shifted by one.",
+      "time_limit_sec": 25,
+      "elo": 1500,
+      "tags": [
+        "complexity",
+        "arrays",
+        "hash-map",
+        "prefix-sum"
+      ],
+      "concept_tag": "arrays-hashing"
+    },
+    {
+      "id": "arr-012",
+      "pattern": "architecture_tradeoff",
+      "scenario": "You must find the top K frequent values in a very large stream with tight memory.",
+      "constraints": [
+        "K is small",
+        "stream may not fit in RAM",
+        "approximate ties are unacceptable"
+      ],
+      "options": [
+        {
+          "label": "Full sort",
+          "detail": "Simple but requires storing and sorting the entire stream."
+        },
+        {
+          "label": "Hash map plus heap",
+          "detail": "Counts exact values and keeps only K candidates in the heap."
+        },
+        {
+          "label": "Sampling only",
+          "detail": "Uses little memory but can miss rare high-frequency values."
+        }
+      ],
+      "correct_index": 1,
+      "explanation": "A hash map gives exact counts and a size-K heap selects the largest frequencies without sorting everything. Full sorting wastes time and memory when K is small. Sampling is unsafe because the requirement explicitly rejects approximate ties and missed values.",
+      "time_limit_sec": 35,
+      "elo": 1550,
+      "tags": [
+        "complexity",
+        "arrays",
+        "hash-map",
+        "prefix-sum"
+      ],
+      "concept_tag": "arrays-hashing"
+    }
+  ]
+}

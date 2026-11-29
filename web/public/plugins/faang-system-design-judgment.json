@@ -1,0 +1,384 @@
+{
+  "meta": {
+    "id": "faang-system-design-judgment",
+    "title": "System Design & Interview Judgment",
+    "category": "System Design",
+    "difficulty": "Advanced",
+    "estimated_minutes": 30,
+    "tags": [
+      "system-design",
+      "scalability",
+      "reliability",
+      "communication"
+    ],
+    "concept_tag": "system-design"
+  },
+  "lesson": {
+    "title": "Make Assumptions Explicit and Defend Trade-offs",
+    "objective": "Lead a structured design discussion by clarifying requirements, estimating capacity, defining APIs and data models, and explaining failure handling and observability.",
+    "concepts": [
+      {
+        "title": "Requirements come before architecture",
+        "body": "Separate functional needs from non-goals, then define scale, latency, consistency, and availability targets. A design cannot be evaluated without these constraints. Interviewers care whether assumptions are explicit more than whether one specific technology is named.",
+        "example": "Read-heavy feed, 99.9% availability, eventual consistency acceptable."
+      },
+      {
+        "title": "Capacity estimates expose bottlenecks",
+        "body": "Estimate requests per second, storage growth, and bandwidth using simple arithmetic. Round aggressively and state assumptions. The goal is to identify which component will fail first, not to produce a precise forecast.",
+        "example": "daily writes * average size * retention = storage estimate"
+      },
+      {
+        "title": "Consistency and partitioning shape the data model",
+        "body": "Choose whether operations must be strongly consistent or can tolerate lag, then partition data so hot keys and uneven growth do not dominate. IDs and routing should support the chosen partitioning strategy.",
+        "example": "hash(user_id) for user-centric data; range(time) for time-series data."
+      },
+      {
+        "title": "Reliability requires failure thinking",
+        "body": "Retries, timeouts, idempotency, caching, and observability must be designed together. Naive retries can amplify an outage, and stale caches can hide failures. State the failure mode before naming the mitigation.",
+        "example": "exponential backoff + jitter + idempotency key"
+      }
+    ]
+  },
+  "exercises": [
+    {
+      "id": "sys-001",
+      "pattern": "fill_blank",
+      "prompt": "Complete the storage-capacity formula.",
+      "language": "text",
+      "template": "storage = writes_per_day × bytes_per_write × {{0}}_days",
+      "blanks": [
+        "retention"
+      ],
+      "decoys": [
+        "request",
+        "read",
+        "latency"
+      ],
+      "explanation": "Multiplying daily write volume by retention days estimates total stored data before replication overhead. Stating bytes per write and retention makes the assumption visible. Replication and indexes should be added afterward as explicit multipliers.",
+      "time_limit_sec": 20,
+      "elo": 950,
+      "tags": [
+        "system-design",
+        "scalability",
+        "reliability",
+        "communication"
+      ],
+      "concept_tag": "system-design"
+    },
+    {
+      "id": "sys-002",
+      "pattern": "fill_blank",
+      "prompt": "Complete a cache key for a user-specific profile response.",
+      "language": "text",
+      "template": "user:profile:{{0}}",
+      "blanks": [
+        "user_id"
+      ],
+      "decoys": [
+        "password",
+        "timestamp",
+        "random"
+      ],
+      "explanation": "A stable user identifier makes the cache key deterministic and scoped to the correct user. Timestamps fragment the cache, while random keys defeat reuse. Keys should include every input that changes the response but exclude irrelevant noise.",
+      "time_limit_sec": 20,
+      "elo": 1000,
+      "tags": [
+        "system-design",
+        "scalability",
+        "reliability",
+        "communication"
+      ],
+      "concept_tag": "system-design"
+    },
+    {
+      "id": "sys-003",
+      "pattern": "fill_blank",
+      "prompt": "Complete the field used to make a retried write safe.",
+      "language": "text",
+      "template": "Idempotency-Key: {{0}}",
+      "blanks": [
+        "client_generated_unique_key"
+      ],
+      "decoys": [
+        "server_timestamp",
+        "random_per_retry",
+        "response_body"
+      ],
+      "explanation": "The same logical request must reuse the same idempotency key across retries so the server can return the original result instead of applying the write twice. Generating a new key per retry defeats the protection. The key should be stable for one operation.",
+      "time_limit_sec": 20,
+      "elo": 1050,
+      "tags": [
+        "system-design",
+        "scalability",
+        "reliability",
+        "communication"
+      ],
+      "concept_tag": "system-design"
+    },
+    {
+      "id": "sys-004",
+      "pattern": "output_blitz",
+      "prompt": "Which consistency model best fits a social-media like count?",
+      "language": "text",
+      "code": "Users expect the count to update eventually, but exact real-time agreement is not required.",
+      "options": [
+        "Strong consistency",
+        "Eventual consistency",
+        "Serializable isolation",
+        "Immediate global lock"
+      ],
+      "correct_index": 1,
+      "explanation": "A like count can tolerate brief lag, so eventual consistency improves availability and reduces coordination cost. Strong consistency is useful when correctness depends on exact immediate state, such as a balance transfer. The requirement determines the trade-off.",
+      "time_limit_sec": 20,
+      "elo": 1100,
+      "tags": [
+        "system-design",
+        "scalability",
+        "reliability",
+        "communication"
+      ],
+      "concept_tag": "system-design"
+    },
+    {
+      "id": "sys-005",
+      "pattern": "output_blitz",
+      "prompt": "What should a client do after a timeout when the write may already have committed?",
+      "language": "text",
+      "code": "The server supports idempotency keys.",
+      "options": [
+        "Retry with a new key",
+        "Retry with the same key",
+        "Never retry",
+        "Send a duplicate write"
+      ],
+      "correct_index": 1,
+      "explanation": "Retrying with the same idempotency key lets the server recognize the logical operation and avoid duplicate effects. A new key can create a second write, while never retrying loses availability. Idempotency converts an uncertain timeout into a safe repeat.",
+      "time_limit_sec": 20,
+      "elo": 1200,
+      "tags": [
+        "system-design",
+        "scalability",
+        "reliability",
+        "communication"
+      ],
+      "concept_tag": "system-design"
+    },
+    {
+      "id": "sys-006",
+      "pattern": "parsons_order",
+      "prompt": "Order a disciplined request lifecycle for a URL shortener.",
+      "language": "text",
+      "lines": [
+        "Validate the long URL",
+        "Generate a unique short code",
+        "Store code -> long URL",
+        "Return the short URL",
+        "On redirect, look up the code",
+        "Issue an HTTP redirect"
+      ],
+      "distractors": [
+        "Execute the URL",
+        "Delete the mapping"
+      ],
+      "explanation": "Validate input before allocating storage, generate a collision-resistant code, persist the mapping, and return it. Redirects should perform a lookup rather than refetching or executing the destination during creation. The order keeps failures bounded and side effects clear.",
+      "time_limit_sec": 30,
+      "elo": 1250,
+      "tags": [
+        "system-design",
+        "scalability",
+        "reliability",
+        "communication"
+      ],
+      "concept_tag": "system-design"
+    },
+    {
+      "id": "sys-007",
+      "pattern": "parsons_order",
+      "prompt": "Order the first mitigation steps during a rising-error incident.",
+      "language": "text",
+      "lines": [
+        "Confirm impact and scope",
+        "Preserve logs and metrics",
+        "Roll back or disable the risky change",
+        "Add capacity or fail over if needed",
+        "Communicate status",
+        "Verify recovery",
+        "Perform a later root-cause review"
+      ],
+      "distractors": [
+        "Rewrite the entire service",
+        "Delete all evidence"
+      ],
+      "explanation": "Start by confirming impact and preserving evidence, then reduce harm through rollback or failover. Communication and verification happen alongside mitigation. A full rewrite during an incident increases risk; root-cause work belongs after service is stable.",
+      "time_limit_sec": 30,
+      "elo": 1300,
+      "tags": [
+        "system-design",
+        "scalability",
+        "reliability",
+        "communication"
+      ],
+      "concept_tag": "system-design"
+    },
+    {
+      "id": "sys-008",
+      "pattern": "architecture_tradeoff",
+      "scenario": "Design a URL shortener that must handle high read traffic.",
+      "constraints": [
+        "reads vastly outnumber writes",
+        "redirect latency is critical",
+        "codes must be collision-resistant"
+      ],
+      "options": [
+        {
+          "label": "Single database only",
+          "detail": "Simple but a single node and disk path can become the bottleneck."
+        },
+        {
+          "label": "Cache plus replicated key-value store",
+          "detail": "Serves hot redirects from cache and scales durable mapping storage."
+        },
+        {
+          "label": "Store full URLs in every code",
+          "detail": "Avoids lookup but makes codes long and leaks destination data."
+        }
+      ],
+      "correct_index": 1,
+      "explanation": "A cache absorbs hot redirect reads while a replicated key-value store provides durable, horizontally scalable mappings. A single database is easier initially but risks latency and availability under heavy reads. Embedding full URLs defeats the purpose of a short code.",
+      "time_limit_sec": 35,
+      "elo": 1350,
+      "tags": [
+        "system-design",
+        "scalability",
+        "reliability",
+        "communication"
+      ],
+      "concept_tag": "system-design"
+    },
+    {
+      "id": "sys-009",
+      "pattern": "architecture_tradeoff",
+      "scenario": "Design a home feed for a social network with celebrity users.",
+      "constraints": [
+        "read-heavy",
+        "fan-out can be extreme",
+        "some delay is acceptable"
+      ],
+      "options": [
+        {
+          "label": "Fan-out on write to every follower",
+          "detail": "Fast reads but huge write amplification for celebrities."
+        },
+        {
+          "label": "Fan-out on read",
+          "detail": "Simple writes but expensive feed assembly for active users."
+        },
+        {
+          "label": "Hybrid fan-out",
+          "detail": "Push for normal users and pull celebrity posts at read time."
+        }
+      ],
+      "correct_index": 2,
+      "explanation": "A hybrid approach avoids celebrity write amplification while keeping normal-user feeds fast. Pure fan-out on write can create millions of writes per post, and pure fan-out on read repeats expensive assembly. The design should state where latency is traded for write cost.",
+      "time_limit_sec": 35,
+      "elo": 1400,
+      "tags": [
+        "system-design",
+        "scalability",
+        "reliability",
+        "communication"
+      ],
+      "concept_tag": "system-design"
+    },
+    {
+      "id": "sys-010",
+      "pattern": "architecture_tradeoff",
+      "scenario": "Design a one-to-one chat system with reliable delivery.",
+      "constraints": [
+        "messages must not be silently lost",
+        "users may be offline",
+        "ordering matters per conversation"
+      ],
+      "options": [
+        {
+          "label": "Fire-and-forget HTTP",
+          "detail": "Low latency but messages can disappear during failures."
+        },
+        {
+          "label": "Durable queue plus acknowledgements",
+          "detail": "Persists messages, retries safely, and supports offline delivery."
+        },
+        {
+          "label": "Database write only",
+          "detail": "Durable storage but weak delivery and retry coordination."
+        }
+      ],
+      "correct_index": 1,
+      "explanation": "A durable queue with client acknowledgements supports retry, offline delivery, and per-conversation ordering. Fire-and-forget cannot meet the no-loss requirement. A database is necessary for history but not sufficient for delivery semantics.",
+      "time_limit_sec": 35,
+      "elo": 1400,
+      "tags": [
+        "system-design",
+        "scalability",
+        "reliability",
+        "communication"
+      ],
+      "concept_tag": "system-design"
+    },
+    {
+      "id": "sys-011",
+      "pattern": "architecture_tradeoff",
+      "scenario": "Design an API rate limiter for a multi-tenant platform.",
+      "constraints": [
+        "limits vary by tenant",
+        "distributed servers",
+        "burst tolerance is required"
+      ],
+      "options": [
+        {
+          "label": "Per-server memory counter",
+          "detail": "Fast but limits reset and diverge across servers."
+        },
+        {
+          "label": "Central database counter",
+          "detail": "Globally consistent but can become a latency bottleneck."
+        },
+        {
+          "label": "Distributed token bucket",
+          "detail": "Combines local throughput with coordinated bucket state."
+        }
+      ],
+      "correct_index": 2,
+      "explanation": "A distributed token bucket allows bursts while coordinating state across servers, avoiding both per-server drift and a single hot counter. The implementation still needs failure behavior and clock assumptions. The choice follows the distributed and burst requirements.",
+      "time_limit_sec": 35,
+      "elo": 1500,
+      "tags": [
+        "system-design",
+        "scalability",
+        "reliability",
+        "communication"
+      ],
+      "concept_tag": "system-design"
+    },
+    {
+      "id": "sys-012",
+      "pattern": "spot_the_bug",
+      "prompt": "Which line creates a retry storm during an outage?",
+      "language": "python",
+      "code": "for attempt in range(100):\n    try:\n        response = call_service()\n        return response\n    except TimeoutError:\n        continue",
+      "buggy_line_numbers": [
+        4
+      ],
+      "explanation": "The loop retries immediately one hundred times with no delay or jitter, amplifying load while the service is already struggling. Exponential backoff with jitter reduces synchronized retries. A retry budget and idempotency key should also bound the behavior.",
+      "time_limit_sec": 25,
+      "elo": 1550,
+      "tags": [
+        "system-design",
+        "scalability",
+        "reliability",
+        "communication"
+      ],
+      "concept_tag": "system-design"
+    }
+  ]
+}
