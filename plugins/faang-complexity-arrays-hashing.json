@@ -11,7 +11,8 @@
       "hash-map",
       "prefix-sum"
     ],
-    "concept_tag": "arrays-hashing"
+    "concept_tag": "arrays-hashing",
+    "version": "1.0.1"
   },
   "lesson": {
     "title": "Choose the Data Structure That Makes the Work Cheap",
@@ -19,23 +20,23 @@
     "concepts": [
       {
         "title": "Big-O describes growth, not constants",
-        "body": "Compare how work scales as input grows. A linear scan is O(n); a hash lookup is average O(1), but collisions can degrade it. State worst, expected, and amortized costs separately.",
-        "example": "Appending to a dynamic array is amortized O(1), although one resize can copy every element."
+        "body": "Big-O is an asymptotic upper bound: it tells you how work grows as the input becomes large, not the exact millisecond cost. Drop constants and lower-order terms, but state the variable that matters—n items, k distinct values, or tree height h. A single pass is O(n); two independent passes are still O(n); nested passes over the same collection are usually O(n²). Recursion needs both time and call-stack space. Hash-table lookup is expected O(1), not guaranteed O(1), because collisions can degrade it. In interviews, justify the bound from the operations performed: how many times each element is visited, how often a container grows, and whether a lookup is constant-time. Also distinguish best, average, and worst cases; an algorithm that is fast on random input may be vulnerable to adversarial keys or sorted data.",
+        "example": "Two independent loops: O(n + n) = O(n)\nNested loops over the same n items: O(n * n) = O(n²)\nRecursive depth d can cost O(d) auxiliary stack space."
       },
       {
         "title": "Hash maps trade memory for lookup",
-        "body": "Use a map when the question asks whether a value exists, how often it occurs, or which earlier item complements the current one. Average constant lookup is useful, but keys must be stable and hashable.",
-        "example": "two_sum stores value -> index, then checks target - current."
+        "body": "A hash map stores key-value pairs and gives expected constant-time insertion, deletion, and lookup. The interview skill is recognizing when a complement, count, prefix, or last-seen position removes a nested scan. In Two Sum, store value → index while scanning; for each x, check whether target - x already exists before inserting x. Frequency maps solve anagrams, duplicates, and top-k counting. The cost is extra memory and reliance on a good hash function. Collisions, a high load factor, and poor key distribution can make operations approach O(n). Python dictionaries preserve insertion order, but that is a language property—not a universal hash-map guarantee. Never use a mutable or unhashable object as a key unless the language explicitly supports it. When order matters, consider a hash map plus a list, deque, or ordered structure rather than assuming the map alone encodes sequence.",
+        "example": "seen = {}\nfor i, value in enumerate(nums):\n    complement = target - value\n    if complement in seen:\n        return [seen[complement], i]\n    seen[value] = i"
       },
       {
         "title": "Prefix sums answer range questions",
-        "body": "A prefix sum stores the total up to each index. The sum from l to r becomes prefix[r + 1] - prefix[l]. A prefix-frequency map extends the same idea to count subarrays with a target sum.",
-        "example": "range_sum(l, r) = prefix[r + 1] - prefix[l]"
+        "body": "A prefix-sum array lets you answer range-sum queries in O(1) after O(n) preprocessing. Define prefix[i] as the sum of elements before index i; then sum(l..r) = prefix[r + 1] - prefix[l]. This works because subtraction cancels the shared prefix. The same idea extends to counts, XOR, and two-dimensional grids. Prefix sums are ideal when the array is static; if values change frequently, a Fenwick tree or segment tree may be more appropriate. A powerful variant stores prefix values in a frequency map: the number of subarrays with sum k equals the number of earlier prefixes whose value is current_prefix - k. Watch for negative numbers, zero, integer overflow, and whether the interval is inclusive. The invariant to state aloud is that every range can be represented as the difference between two prefixes.",
+        "example": "prefix = [0]\nfor x in nums:\n    prefix.append(prefix[-1] + x)\n\nrange_sum(l, r) = prefix[r + 1] - prefix[l]"
       },
       {
         "title": "Window invariants prevent rescanning",
-        "body": "A sliding window moves left and right pointers while preserving a stated condition. Expand until the condition breaks, then shrink only while needed. Each element should enter and leave at most once.",
-        "example": "For at most K distinct values, shrink while distinct > K."
+        "body": "A sliding window is an optimization for contiguous subarrays or substrings when validity can be maintained incrementally. Keep a window [left, right], expand right to include a new element, update counts or sums, and move left only while the window violates the invariant. Each pointer moves at most n times, so the total work is O(n) instead of repeatedly rescanning overlapping ranges. The hard part is defining the invariant precisely: at most k distinct characters, sum at least target, or no repeated value. 'At most K' and 'exactly K' are different; exactly-K counts can be computed as atMost(K) - atMost(K - 1). Sliding windows fail when validity is not monotonic—for example, arbitrary negative numbers can make a sum decrease when the window shrinks. For sliding-window maximum, use a monotonic deque so each element enters and leaves once.",
+        "example": "while right < n:\n    add(nums[right])\n    while window_is_invalid():\n        remove(nums[left])\n        left += 1\n    record_answer()\n    right += 1"
       }
     ]
   },

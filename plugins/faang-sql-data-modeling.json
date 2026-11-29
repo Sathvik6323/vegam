@@ -11,7 +11,8 @@
       "normalization",
       "transactions"
     ],
-    "concept_tag": "sql-data-modeling"
+    "concept_tag": "sql-data-modeling",
+    "version": "1.0.1"
   },
   "lesson": {
     "title": "Think in Sets, Indexes, and Invariants",
@@ -19,23 +20,23 @@
     "concepts": [
       {
         "title": "Joins produce row combinations",
-        "body": "A join matches rows by a condition and can multiply cardinality when keys are not unique. Predict the number of output rows before writing SQL. Null semantics differ between inner joins and outer joins, especially when filtering the nullable side in WHERE.",
-        "example": "one-to-many join repeats the one-side row for every matching many-side row."
+        "body": "A join matches rows from two relations according to a predicate. INNER JOIN keeps matches; LEFT JOIN keeps every left row and fills unmatched right columns with NULL; RIGHT and FULL joins mirror or combine that behavior. CROSS JOIN produces the Cartesian product and is dangerous without a deliberate condition. The logical result can be larger than either input because one row may match many rows on the other side, so duplicates after a join are often legitimate rather than a bug. ON controls which rows match; WHERE filters the joined result, which can accidentally turn a LEFT JOIN into an inner join if it rejects NULLs on the right side. Use primary and foreign keys to express relationships, and check uniqueness before assuming one-to-one behavior. NULL does not compare equal with =; use IS NULL when that is the intended test.",
+        "example": "SELECT u.name, o.total\nFROM users u\nLEFT JOIN orders o ON o.user_id = u.id AND o.status = 'paid'\nWHERE u.active = true;\nThe paid condition stays in ON so users without paid orders are preserved."
       },
       {
         "title": "Indexes are built for access paths",
-        "body": "A composite index is most useful when its leading columns match equality or range predicates in a compatible order. Indexes speed reads but add write and storage cost, so design them from real query patterns rather than indexing every column.",
-        "example": "(tenant_id, created_at) supports tenant filter plus time range."
+        "body": "An index is a secondary access path that trades storage and write overhead for faster reads. B-tree indexes support equality, range, ordering, and often prefix lookups; hash indexes are useful for equality in some engines but not range scans. Selectivity matters: an index on a low-cardinality column may not help. Composite indexes are ordered left to right, so (tenant_id, created_at) can serve tenant filters and tenant-plus-time ranges, but usually not created_at alone efficiently. Covering indexes include all columns needed by a query and can avoid table lookups. Functions, casts, or leading wildcards can prevent ordinary index use. Use EXPLAIN or the engine's query plan to verify assumptions, and measure with realistic data distribution. Indexes also slow inserts, updates, and deletes and consume disk/cache, so create them for observed access paths rather than every column.",
+        "example": "CREATE INDEX idx_orders_user_created ON orders(user_id, created_at DESC);\n\nUseful: WHERE user_id = ? ORDER BY created_at DESC LIMIT 20\nLess useful: WHERE created_at > ? without a user_id constraint"
       },
       {
         "title": "Normalization protects update invariants",
-        "body": "Normalization reduces duplicated facts and update anomalies. Denormalization can improve read-heavy analytics but requires a deliberate synchronization strategy. The right design depends on which invariants and workloads matter most.",
-        "example": "store orders separately from users to avoid repeating user names."
+        "body": "Normalization reduces redundancy by organizing facts according to their functional dependencies. First normal form removes repeating groups; second removes partial dependencies on part of a composite key; third removes transitive dependencies on non-key attributes. The practical benefit is fewer update anomalies: changing a customer's email in one place instead of many order rows. Denormalization intentionally reintroduces redundancy for read performance, but then you must define how copies stay consistent—transactions, triggers, derived tables, or event-driven updates. Normalization is not a synonym for 'always more tables'; model the real invariants and query patterns. Transactions do not fix duplicated data that was already stored inconsistently. In interviews, state the key, the dependency, and the anomaly the design prevents.",
+        "example": "Instead of storing customer_email on every order:\ncustomers(id, email)\norders(id, customer_id, total)\n\nUpdating the customer's email changes one row; orders reference customers.id."
       },
       {
         "title": "Transactions create atomic boundaries",
-        "body": "A transaction groups related writes so they commit or roll back together. Isolation levels trade consistency for concurrency. Idempotency and retries matter because a client may not know whether a committed request succeeded.",
-        "example": "BEGIN; update account; insert ledger; COMMIT;"
+        "body": "A transaction groups operations into one atomic unit: either all commit or none do. ACID describes atomicity, consistency, isolation, and durability, but isolation is not a single switch—databases expose levels such as READ COMMITTED and SERIALIZABLE with different guarantees. Lost updates occur when two transactions read the same value and write based on stale data; row locks, compare-and-swap updates, or optimistic version columns can prevent them. Phantom reads concern new rows matching a range, which may require predicate or range locks. MVCC reduces blocking by giving readers a snapshot, but writers can still conflict. Retries must be safe: use idempotency keys or unique constraints so a retried payment or message does not duplicate the effect. Keep transactions short, acquire resources in a consistent order, and define the isolation level from the correctness requirement rather than choosing the strongest level by default.",
+        "example": "BEGIN;\nUPDATE accounts SET balance = balance - 100 WHERE id = 1 AND balance >= 100;\nUPDATE accounts SET balance = balance + 100 WHERE id = 2;\nCOMMIT;\nThe balance predicate prevents an overdraft; both updates commit together."
       }
     ]
   },

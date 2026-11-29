@@ -11,7 +11,8 @@
       "dfs",
       "union-find"
     ],
-    "concept_tag": "graphs-traversal"
+    "concept_tag": "graphs-traversal",
+    "version": "1.0.1"
   },
   "lesson": {
     "title": "Model Relationships, Then Choose the Traversal",
@@ -19,23 +20,23 @@
     "concepts": [
       {
         "title": "Representation determines cost",
-        "body": "An adjacency list stores only existing edges and is usually preferred for sparse graphs. A matrix gives constant-time edge checks but consumes quadratic memory. Choose based on density and the operations the problem performs most.",
-        "example": "social graph with few edges per user -> adjacency list"
+        "body": "A graph can be represented as an adjacency list, adjacency matrix, or edge list. An adjacency list stores neighbors per vertex and uses O(V + E) memory for a simple graph; it is usually best for sparse graphs and traversal. A matrix gives O(1) neighbor checks but costs O(V²) memory, so it is useful for dense graphs or small V. An edge list is compact and convenient for sorting, union-find, and Kruskal's algorithm. Directed edges, parallel edges, self-loops, and weights change the implementation and must be clarified. Many interview problems use implicit graphs: a grid cell is a vertex, and valid neighboring cells are edges. Before coding, define the vertex, edge, and state space. A state may need more than coordinates—for example, keys collected, remaining fuel, or parity—otherwise you collapse distinct situations into one node and produce an invalid shortest path.",
+        "example": "Adjacency list for an undirected edge (u, v):\nadj[u].append((v, weight))\nadj[v].append((u, weight))\nMemory: O(V + E), not O(V * E)."
       },
       {
         "title": "BFS discovers distance layers",
-        "body": "A queue processes nodes in nondecreasing distance from the source in an unweighted graph. Mark visited when enqueueing to prevent duplicate work and cycles. The first visit to a node is therefore a shortest-path visit.",
-        "example": "dist[neighbor] = dist[node] + 1"
+        "body": "Breadth-first search explores vertices in nondecreasing edge-count distance from the source. Use a queue, mark a vertex visited when it is first enqueued, and store a parent or distance if reconstruction is required. This gives shortest paths in unweighted graphs and minimum numbers of moves in implicit state spaces. Marking on dequeue allows duplicates to flood the queue; marking on enqueue prevents that. Multi-source BFS starts with all sources in the queue and finds the nearest source for every vertex, which is useful for grid distance and infection-spread problems. If edge weights are 0 or 1, use a 0-1 BFS with a deque: append weight-0 edges to the front and weight-1 edges to the back. General nonnegative weights require Dijkstra; BFS layer order is not a valid shortest-path rule once weights differ.",
+        "example": "queue = deque([source])\ndistance = {source: 0}\nwhile queue:\n    node = queue.popleft()\n    for neighbor, weight in adj[node]:\n        if neighbor not in distance:\n            distance[neighbor] = distance[node] + weight\n            queue.append(neighbor)"
       },
       {
         "title": "DFS exposes structure and ordering",
-        "body": "Depth-first traversal follows one branch before backtracking. It is useful for reachability, cycle detection, and topological sorting when paired with finish times or indegree tracking. Recursion depth can become a practical limit.",
-        "example": "visited.add(node); for neighbor: dfs(neighbor)"
+        "body": "Depth-first search follows one branch to completion before backtracking. It is natural for connectivity, cycle detection, topological sorting, path enumeration, and backtracking. Recursive DFS is concise but can overflow the call stack on deep graphs; an explicit stack avoids that at the cost of more bookkeeping. Use three colors—unvisited, visiting, visited—to distinguish a back edge to an active ancestor from an edge to an already finished node. On a directed acyclic graph, append a vertex after all descendants and reverse the order to obtain a topological sort. In undirected graphs, track the parent edge rather than only the parent vertex if parallel edges matter. DFS does not guarantee shortest paths in unweighted graphs; it finds a path and reveals dependency structure. Always define visited state carefully when the same coordinates can be reached with different resources or constraints.",
+        "example": "color = [0] * n  # 0=unvisited, 1=visiting, 2=done\norder = []\ndef dfs(u):\n    color[u] = 1\n    for v in adj[u]:\n        if color[v] == 0: dfs(v)\n        elif color[v] == 1: cycle_detected = True\n    color[u] = 2\n    order.append(u)\n# reverse(order) is topological order for a DAG"
       },
       {
         "title": "Union-find answers connectivity incrementally",
-        "body": "Union-find maintains component representatives and merges sets with path compression and union by rank. It is ideal when edges arrive over time and the question is whether two nodes are already connected.",
-        "example": "if find(a) != find(b): union(a, b)"
+        "body": "Disjoint-set union maintains a forest of components under repeated edge insertions. find(x) follows parent pointers to the root; path compression rewrites nodes along that path directly to the root. union(a, b) attaches one root under the other, preferably using rank or size to keep trees shallow. With both optimizations, operations are effectively constant amortized time, commonly written O(α(n)). This makes union-find ideal for dynamic connectivity, detecting cycles while adding edges, grouping accounts, and Kruskal's minimum spanning tree. It answers 'are these already connected?' but not shortest paths or ordered traversal. Initialize every vertex as its own parent, handle duplicate edges, and avoid forming a self-cycle. If you need to roll back unions, path compression and union by rank require a more careful rollback design.",
+        "example": "parent = list(range(n))\nsize = [1] * n\n\ndef find(x):\n    while parent[x] != x:\n        parent[x] = parent[parent[x]]\n        x = parent[x]\n    return x\n\ndef union(a, b):\n    ra, rb = find(a), find(b)\n    if ra == rb: return False\n    if size[ra] < size[rb]: ra, rb = rb, ra\n    parent[rb] = ra\n    size[ra] += size[rb]\n    return True"
       }
     ]
   },

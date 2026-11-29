@@ -10,7 +10,8 @@
       "greedy",
       "intervals"
     ],
-    "concept_tag": "dp-greedy"
+    "concept_tag": "dp-greedy",
+    "version": "1.0.1"
   },
   "lesson": {
     "title": "Define the State or Prove the Greedy Choice",
@@ -18,23 +19,23 @@
     "concepts": [
       {
         "title": "DP starts with a precise state",
-        "body": "Define what the subproblem represents, its base case, and how larger states depend on smaller ones. Memoization follows the recurrence recursively; tabulation fills states in dependency order. A vague state produces an unfixable recurrence.",
-        "example": "dp[i] = best answer using the first i items."
+        "body": "Dynamic programming works when a problem has overlapping subproblems and optimal substructure, but the real work is defining a state that contains all information needed for the future. Write dp[i] as a sentence: 'the best value using the first i items', 'the LIS length ending at i', or 'whether prefix i can be segmented'. Then specify base cases, the transition, and the evaluation order. If a transition depends on dp[i] itself, the state or recurrence is probably wrong. Memoization solves recursively and stores results; tabulation fills states bottom-up and often makes space optimization easier. Avoid encoding irrelevant history in the state, because that explodes the table. Prove that discarding other histories is safe—for example, LIS only needs the best length for each possible ending value. Time is usually number of states × work per transition; space is states plus reconstruction storage.",
+        "example": "LIS ending at i:\ndp[i] = 1 + max(dp[j]) for j < i and nums[j] < nums[i]\nanswer = max(dp)\nTime O(n²), space O(n); a tails array improves time to O(n log n)."
       },
       {
         "title": "Knapsack variants change iteration direction",
-        "body": "In 0/1 knapsack, iterate capacity backward so each item is used at most once. In unbounded knapsack, iterate forward so the same item can be reused. The recurrence may look similar while the loop direction carries the key semantic difference.",
-        "example": "0/1: for c from W down to weight"
+        "body": "In 0/1 knapsack, each item may be chosen once, so iterate capacity downward. Descending order ensures dp[c - weight] still refers to the previous item layer, preventing reuse of the current item. In unbounded knapsack, items can be reused, so iterate capacity upward; dp[c - weight] may already include the current item. A two-dimensional table is easier for reconstruction, while a one-dimensional table saves space but usually requires parent tracking or a different reconstruction strategy. Define whether capacity is exact or at most, whether weights can be zero or negative, and whether values can be negative. The greedy choice 'take the best value/weight ratio first' is not generally correct for 0/1 knapsack; fractional knapsack is the version where that greedy rule is valid.",
+        "example": "0/1 knapsack, one-dimensional:\nfor item in items:\n    for c in range(C, item.weight - 1, -1):\n        dp[c] = max(dp[c], dp[c - item.weight] + item.value)\n\nUnbounded knapsack uses range(item.weight, C + 1)."
       },
       {
         "title": "Greedy requires an exchange proof",
-        "body": "A greedy algorithm is correct only when replacing a local choice with the apparently best choice cannot worsen the final result. Sorting by the right key is often simple, but a counterexample can expose an unsafe heuristic.",
-        "example": "interval scheduling sorts by earliest finish time."
+        "body": "A greedy algorithm commits to a locally optimal choice and never reconsiders it. It is correct only when you can prove that some optimal solution can be transformed to include that choice without becoming worse—the exchange argument. For activity selection, choosing the activity that finishes earliest leaves the most room for later activities. A counterexample is often enough to reject a tempting rule, such as taking the shortest interval first or the highest-value item first in 0/1 knapsack. Before coding, state the ordering key, the invariant after each choice, and why skipped items cannot improve the result. Greedy solutions are attractive because they are simple and fast, but simplicity is not evidence. If the proof fails, consider DP, brute force for small constraints, or a flow/matching formulation.",
+        "example": "Activity selection:\n1. Sort by finish time.\n2. Pick the first activity.\n3. Repeatedly pick the next activity whose start >= last finish.\nExchange proof: replacing the first chosen activity with the earliest-finishing one cannot reduce future options."
       },
       {
         "title": "Interval problems depend on ordering",
-        "body": "Merging intervals usually sorts by start and extends the current end. Scheduling maximum non-overlapping meetings sorts by finish and selects the earliest-ending compatible interval. Similar input shapes can require opposite greedy keys.",
-        "example": "overlap if next.start <= current.end"
+        "body": "Intervals become manageable after choosing the right sort order. Sort by start to merge overlaps and detect conflicts; sort by end for activity selection and minimum-room scheduling. Two closed intervals [a, b] and [c, d] overlap when a <= d and c <= b; use strict inequalities for half-open intervals. For merging, extend the current end with max(current_end, next_end), not simply next_end, because a contained interval must not shrink the merged range. Minimum meeting rooms can be solved by sorting starts and ends with two pointers or by a sweep line over events. For maximum non-overlapping intervals, greedily take the earliest finish. Always clarify touching endpoints, zero-length intervals, duplicates, and whether intervals are inclusive. A sweep-line event order must process ends before starts when back-to-back intervals are allowed.",
+        "example": "Merge intervals sorted by start:\nif next.start <= current.end:\n    current.end = max(current.end, next.end)\nelse:\n    emit current\n    current = next\n\nTouching [1, 2] and [2, 3] overlap only if endpoints are inclusive."
       }
     ]
   },

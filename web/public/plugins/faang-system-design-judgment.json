@@ -11,7 +11,8 @@
       "reliability",
       "communication"
     ],
-    "concept_tag": "system-design"
+    "concept_tag": "system-design",
+    "version": "1.0.1"
   },
   "lesson": {
     "title": "Make Assumptions Explicit and Defend Trade-offs",
@@ -19,23 +20,23 @@
     "concepts": [
       {
         "title": "Requirements come before architecture",
-        "body": "Separate functional needs from non-goals, then define scale, latency, consistency, and availability targets. A design cannot be evaluated without these constraints. Interviewers care whether assumptions are explicit more than whether one specific technology is named.",
-        "example": "Read-heavy feed, 99.9% availability, eventual consistency acceptable."
+        "body": "Strong system-design answers start by turning a vague product idea into explicit functional and nonfunctional requirements. Functional requirements describe what the system does—create, read, search, notify. Nonfunctional requirements constrain scale, latency, availability, consistency, durability, privacy, and cost. Clarify who the users are, read/write ratio, peak traffic, data retention, and acceptable failure behavior before choosing databases or message brokers. State assumptions when the interviewer does not provide numbers, and make them easy to revise. Translate requirements into back-of-the-envelope targets: QPS, storage per day, bandwidth, and growth. Only then draw components and justify each one. A design that is technically sophisticated but misses the core requirement—such as strong ordering where eventual consistency is acceptable—is worse than a simpler design that matches the product.",
+        "example": "Assumptions: 10M daily active users, 20 requests/user/day, 1 KB average payload.\nAverage QPS = 10M * 20 / 86,400 ≈ 2,315 QPS.\nPlan for peak multipliers and growth, not only the average."
       },
       {
         "title": "Capacity estimates expose bottlenecks",
-        "body": "Estimate requests per second, storage growth, and bandwidth using simple arithmetic. Round aggressively and state assumptions. The goal is to identify which component will fail first, not to produce a precise forecast.",
-        "example": "daily writes * average size * retention = storage estimate"
+        "body": "Capacity planning converts product numbers into engineering limits. Estimate request rate, payload size, storage growth, read/write ratio, replication factor, cache hit rate, and retention. Bandwidth is often the hidden bottleneck: a small JSON response multiplied by millions of requests can exceed network or egress budgets. Storage must include indexes, replicas, logs, and backups, not only raw rows. Use peak traffic rather than average traffic when sizing for latency and failure headroom. A cache with a 90% hit rate still must absorb the full write traffic and the remaining 10% of reads during a cold start. State units at every step—MB vs GB, decimal vs binary—and keep calculations approximate but traceable. The goal is not perfect arithmetic; it is identifying which component will saturate first and what scaling strategy addresses it.",
+        "example": "1M new objects/day * 2 KB = 2 GB/day raw.\nWith 3 replicas and 30-day retention: 2 GB * 3 * 30 = 180 GB before indexes/backups.\nIf each object is read 50 times, read QPS dominates write QPS."
       },
       {
         "title": "Consistency and partitioning shape the data model",
-        "body": "Choose whether operations must be strongly consistent or can tolerate lag, then partition data so hot keys and uneven growth do not dominate. IDs and routing should support the chosen partitioning strategy.",
-        "example": "hash(user_id) for user-centric data; range(time) for time-series data."
+        "body": "Consistency defines what a read is allowed to observe after a write. Strong consistency can simplify application logic but often increases latency and reduces availability during partitions. Eventual consistency can improve scale and resilience but requires conflict handling, versioning, and clear user expectations. CAP is not a slogan that says 'pick two forever'; during a network partition, a distributed system must choose behavior for that partition. Partitioning distributes data across nodes, and the shard key determines balance, query locality, and hotspot risk. A key based on user ID may distribute users well but create a celebrity hotspot. Replication improves durability and read scale, but synchronous replication costs latency while asynchronous replication risks data loss. Idempotency, ordering, and retry semantics belong in the design from the start, not as afterthoughts.",
+        "example": "If each user's feed must be immediately consistent after posting, synchronous writes may be required.\nIf likes can be eventually consistent, append events and aggregate asynchronously—but define how duplicate events and out-of-order updates are handled."
       },
       {
         "title": "Reliability requires failure thinking",
-        "body": "Retries, timeouts, idempotency, caching, and observability must be designed together. Naive retries can amplify an outage, and stale caches can hide failures. State the failure mode before naming the mitigation.",
-        "example": "exponential backoff + jitter + idempotency key"
+        "body": "Reliability is designed by assuming components fail, not by hoping they do not. Identify single points of failure, then add redundancy, health checks, failover, and graceful degradation. Retries need timeouts, exponential backoff, jitter, and a limit; otherwise a downstream outage can be amplified into a traffic storm. Circuit breakers stop repeated calls to a failing dependency, while bulkheads isolate resource pools so one slow operation cannot consume every worker. Asynchronous work should have durable queues, dead-letter handling, and idempotent consumers. Observability must connect metrics, logs, and traces so you can detect saturation and reconstruct a request path. Define RPO (acceptable data loss) and RTO (acceptable recovery time), then choose replication and backup strategies that meet them. A system is not reliable merely because it has multiple instances; it is reliable when failures are bounded, observable, and recoverable.",
+        "example": "For a payment API: validate idempotency key -> write durable intent -> call provider with timeout -> retry safely -> reconcile ambiguous results.\nA dead-letter queue handles poison messages; alerts measure error rate, latency, and queue age."
       }
     ]
   },

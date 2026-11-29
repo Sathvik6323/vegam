@@ -11,7 +11,8 @@
       "heap",
       "trie"
     ],
-    "concept_tag": "search-trees-heaps"
+    "concept_tag": "search-trees-heaps",
+    "version": "1.0.1"
   },
   "lesson": {
     "title": "Use Ordering Invariants to Discard Work",
@@ -19,23 +20,23 @@
     "concepts": [
       {
         "title": "Binary search needs a loop invariant",
-        "body": "Maintain a range that must contain the answer. For lower bound, move left past values smaller than the target and keep the first possible position. Use half-open bounds to make termination and empty ranges easier to reason about.",
-        "example": "while left < right: mid = left + (right - left) // 2"
+        "body": "Binary search is safe only when you can state exactly which region still contains the answer. With half-open bounds [left, right), the answer is assumed to lie in that range; if left == right, no candidate remains. For lower_bound, compute mid, then move right = mid when the middle value is already sufficient, otherwise left = mid + 1. This avoids the common infinite loop caused by an inclusive upper bound and incorrect mid rounding. Prove correctness by showing that each branch discards only values that cannot be the answer. The same pattern searches sorted arrays, finds insertion points, and performs binary search on the answer space when a predicate is monotonic—for example, the minimum capacity needed to ship packages within D days. Check empty input, target below/above all values, duplicates, and integer overflow in languages with fixed-width integers. Complexity is O(log n) comparisons and O(1) extra space for the iterative form.",
+        "example": "left, right = 0, len(nums)\nwhile left < right:\n    mid = left + (right - left) // 2\n    if nums[mid] < target:\n        left = mid + 1\n    else:\n        right = mid\nreturn left  # first index with value >= target"
       },
       {
         "title": "BST validity is global",
-        "body": "Every node must fit a range inherited from its ancestors, not merely be greater than its left child and smaller than its right child. Inorder traversal produces sorted order for a valid BST.",
-        "example": "validate(node, low, high) checks low < node.value < high."
+        "body": "A binary search tree is not valid merely because every parent is larger than its left child and smaller than its right child. Each node must fit an interval inherited from all ancestors: a node in a left subtree has an upper bound set by the ancestor, while a node in a right subtree has a lower bound. Validate recursively with (node, low, high), using strict or non-strict bounds according to the duplicate policy. An inorder traversal of a valid BST is sorted; comparing the traversal to a sorted copy is another O(n) check after O(n) storage. During interviews, mention both approaches and their trade-offs. Also distinguish search, insertion, and deletion: deletion with two children usually replaces the node with its inorder successor or predecessor, then removes that replacement from its original position. Worst-case height is O(n) when keys arrive sorted; balanced trees reduce expected operations to O(log n).",
+        "example": "def valid(node, low=None, high=None):\n    if not node: return True\n    if low is not None and node.val <= low: return False\n    if high is not None and node.val >= high: return False\n    return valid(node.left, low, node.val) and valid(node.right, node.val, high)"
       },
       {
         "title": "Heaps maintain a partial order",
-        "body": "A max-heap keeps the largest value at the root while leaving the rest only partially ordered. For top-k, a min-heap of size k keeps the smallest of the selected values at the root so it can be replaced efficiently.",
-        "example": "0-based heap children are 2*i + 1 and 2*i + 2."
+        "body": "A heap is a complete binary tree with a local parent-child ordering, not a fully sorted structure. In a max-heap the root is the largest; in a min-heap it is the smallest. Array storage is compact: for 0-based index i, children are 2i + 1 and 2i + 2, and the parent is (i - 1) // 2. Insertion sifts up to restore the invariant; deletion usually replaces the root with the last element and sifts down. For top-k largest values, keep a min-heap of size k: the root is the weakest selected item, so replace it only when a stronger candidate arrives. This costs O(n log k) time and O(k) space. Heap sort builds a heap and repeatedly extracts the root for O(n log n) worst-case time. Use a heap when you need repeated extrema, not when you only need one maximum—a linear scan is cheaper.",
+        "example": "heap = []\nfor value in stream:\n    if len(heap) < k:\n        heapq.heappush(heap, value)\n    elif value > heap[0]:\n        heapq.heapreplace(heap, value)\n# heap now contains the k largest values seen"
       },
       {
         "title": "Tries spend memory for prefix speed",
-        "body": "Each edge represents a character, so prefix lookup follows the prefix path instead of scanning every key. Tries shine for autocomplete and prefix counting but can use substantial memory for sparse, long keys.",
-        "example": "insert(\"cat\"): root -> c -> a -> t, mark terminal."
+        "body": "A trie stores strings by character paths. Each node represents a prefix, edges represent next characters, and a terminal flag marks a complete word. Prefix lookup follows only the prefix path, so it is O(L) in the prefix length rather than scanning every key; collecting all completions additionally costs O(number of output nodes). Tries power autocomplete, dictionary lookup, prefix counts, and word-break dynamic programming. The trade-off is memory: naive nodes may hold a dictionary or fixed-size child array at every character, which is expensive for sparse or long alphabets. A compressed trie or radix tree merges single-child paths. Decide whether prefixes themselves count as words—this requires a separate terminal flag. Deletion must remove only the target word's terminal flag and prune nodes that no longer lead to any word. Unicode and case normalization should be defined before choosing the child representation.",
+        "example": "insert(\"cat\"): root -> c -> a -> t(terminal)\ninsert(\"car\"): root -> c -> a -> r(terminal)\nstartsWith(\"ca\") follows two edges; it does not require a terminal flag."
       }
     ]
   },

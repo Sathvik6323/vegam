@@ -11,7 +11,8 @@
       "queue",
       "monotonic-stack"
     ],
-    "concept_tag": "lists-stacks-queues"
+    "concept_tag": "lists-stacks-queues",
+    "version": "1.0.1"
   },
   "lesson": {
     "title": "Protect the Pointer and the Frontier",
@@ -19,23 +20,23 @@
     "concepts": [
       {
         "title": "Dummy heads remove special cases",
-        "body": "A dummy node gives insertion and deletion code a uniform predecessor, even when the real head changes. Always save the next pointer before overwriting a node link, or the remaining list becomes unreachable.",
-        "example": "dummy -> head lets you prepend without an if head is null branch."
+        "body": "A dummy or sentinel node gives list operations a uniform predecessor, even when the real head changes. Build the result list before dummy, keep a tail pointer, and append nodes without branching on 'is this the first node?' This eliminates a common source of null-pointer bugs in reversal, partitioning, merging, and deleting duplicates. During in-place rewiring, save next before changing current.next; otherwise you lose the rest of the list. A dummy tail can similarly simplify removal of nodes at the end. The sentinel is extra O(1) space and should not be returned as part of the result. In interviews, draw the pointer transitions and state which pointers own which nodes. Always test zero-node, one-node, all-duplicate, and all-removed cases.",
+        "example": "dummy = Node(0)\ntail = dummy\nfor node in source:\n    tail.next = node\n    tail = node\nreturn dummy.next"
       },
       {
         "title": "Fast and slow pointers reveal cycles",
-        "body": "Move one pointer one node and another two nodes per step. If a cycle exists, the fast pointer eventually laps the slow pointer. If the fast pointer reaches null, the list is acyclic.",
-        "example": "while fast and fast.next: slow = slow.next; fast = fast.next.next"
+        "body": "Floyd's cycle detection moves one pointer one step and another two steps. If a cycle exists, the fast pointer eventually enters it and gains one step per iteration until it meets the slow pointer inside the cycle. To find the cycle entrance, reset one pointer to the head and move both one step; they meet at the entrance because the distance from head to entrance equals the distance from meeting point to entrance modulo cycle length. The same technique finds the middle: when fast reaches the end, slow is at the midpoint. For the kth node from the end, advance fast by k, then move both until fast reaches the tail. These methods use O(1) space, unlike a visited set. Handle odd/even lengths and k larger than the list explicitly.",
+        "example": "slow = fast = head\nwhile fast and fast.next:\n    slow = slow.next\n    fast = fast.next.next\n    if slow is fast:\n        return find_cycle_entrance(head, slow)\nreturn None"
       },
       {
         "title": "Monotonic stacks keep useful candidates",
-        "body": "A stack whose values stay increasing or decreasing can answer next-greater or next-smaller questions. Pop candidates that can never be the answer again, then record the current resolving value.",
-        "example": "For next greater, pop while stack top < current."
+        "body": "A monotonic stack stores indices or values in an order that lets you discard candidates which can never be the answer. For Next Greater Element, keep a decreasing stack: when the current value is greater than the stack top, the current value is the top's answer, so pop and resolve it. Each element is pushed once and popped once, giving O(n). The index—not just the value—is often needed to compute span distance, as in daily temperatures. For largest rectangle in a histogram, append a zero sentinel to flush remaining bars at the end. Decide whether the stack is increasing or decreasing from the question: 'next smaller' usually needs an increasing stack. A monotonic stack is not a general replacement for sorting; it exploits a local dominance relation between neighboring candidates.",
+        "example": "stack = []  # indices, values decreasing\nanswer = [0] * n\nfor i, value in enumerate(values):\n    while stack and values[stack[-1]] < value:\n        j = stack.pop()\n        answer[j] = i - j\n    stack.append(i)"
       },
       {
         "title": "Queues preserve arrival order",
-        "body": "A FIFO queue models frontiers where earlier discoveries must be processed first. A deque supports removals from both ends, which is useful for sliding-window maxima and level-order variants.",
-        "example": "BFS uses a queue so distance layers are processed in order."
+        "body": "A queue is FIFO: the oldest element leaves first. It is the natural frontier for breadth-first search, level-order traversal, task scheduling, and producer-consumer buffers. Enqueue at the back and dequeue from the front; a deque supports both ends and is useful for sliding-window extrema. A circular buffer reuses fixed storage by wrapping indices, avoiding O(n) shifts in an array implementation. Two stacks can implement a queue with amortized O(1) operations by moving elements only when the output stack is empty. Check empty before reading front, and define behavior for full capacity. In graph traversal, mark nodes visited when enqueuing, not when dequeuing, or duplicates can enter the frontier many times.",
+        "example": "from collections import deque\nq = deque([start])\nseen = {start}\nwhile q:\n    node = q.popleft()\n    for neighbor in graph[node]:\n        if neighbor not in seen:\n            seen.add(neighbor)\n            q.append(neighbor)"
       }
     ]
   },

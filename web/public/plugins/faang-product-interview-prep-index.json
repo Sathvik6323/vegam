@@ -2,39 +2,166 @@
   "repo_id": "faang-product-interview-prep",
   "name": "FAANG & Product Company Interview Prep",
   "author": "Vyuha Community",
-  "authors": ["Vyuha Community"],
-  "version": "1.0.0",
+  "authors": [
+    "Vyuha Community"
+  ],
+  "version": "1.0.1",
   "description": "An original 8-week intermediate interview-prep course covering high-frequency coding patterns, SQL, data modeling, system design, and interview judgment.",
   "license": "CC-BY-SA-4.0",
   "repository": "https://github.com/Sathvik6323/vegam",
   "adapted_from": [
     {
       "title": "Coding Interview University",
-      "authors": ["John Washam"],
+      "authors": [
+        "John Washam"
+      ],
       "source_url": "https://github.com/jwasham/coding-interview-university",
       "license": "CC-BY-SA-4.0"
     },
     {
       "title": "Tech Interview Handbook",
-      "authors": ["Yangshun Tay"],
+      "authors": [
+        "Yangshun Tay"
+      ],
       "source_url": "https://github.com/yangshun/tech-interview-handbook",
       "license": "MIT"
     },
     {
       "title": "The System Design Primer",
-      "authors": ["Donne Martin"],
+      "authors": [
+        "Donne Martin"
+      ],
       "source_url": "https://github.com/donnemartin/system-design-primer",
       "license": "CC-BY-4.0"
     }
   ],
   "chapters": [
-    { "id": "faang-complexity-arrays-hashing", "title": "Complexity, Arrays & Hashing", "category": "Data Structures", "difficulty": "Intermediate", "estimated_minutes": 25, "version": "1.0.0", "path": "./faang-complexity-arrays-hashing.json", "tags": ["complexity", "arrays", "hash-map", "prefix-sum"], "concept_tag": "arrays-hashing" },
-    { "id": "faang-strings-two-pointers", "title": "Strings, Two Pointers & Sliding Windows", "category": "Algorithms", "difficulty": "Intermediate", "estimated_minutes": 25, "version": "1.0.0", "path": "./faang-strings-two-pointers.json", "tags": ["strings", "two-pointers", "sliding-window", "anagrams"], "concept_tag": "strings-windows" },
-    { "id": "faang-linked-lists-stacks-queues", "title": "Linked Lists, Stacks & Queues", "category": "Data Structures", "difficulty": "Intermediate", "estimated_minutes": 25, "version": "1.0.0", "path": "./faang-linked-lists-stacks-queues.json", "tags": ["linked-list", "stack", "queue", "monotonic-stack"], "concept_tag": "lists-stacks-queues" },
-    { "id": "faang-binary-search-trees-heaps", "title": "Binary Search, Trees & Heaps", "category": "Data Structures", "difficulty": "Intermediate", "estimated_minutes": 25, "version": "1.0.0", "path": "./faang-binary-search-trees-heaps.json", "tags": ["binary-search", "tree", "heap", "trie"], "concept_tag": "search-trees-heaps" },
-    { "id": "faang-graphs", "title": "Graphs, BFS & DFS", "category": "Algorithms", "difficulty": "Intermediate", "estimated_minutes": 25, "version": "1.0.0", "path": "./faang-graphs.json", "tags": ["graph", "bfs", "dfs", "union-find"], "concept_tag": "graphs-traversal" },
-    { "id": "faang-dp-greedy-intervals", "title": "Dynamic Programming, Greedy & Intervals", "category": "Algorithms", "difficulty": "Advanced", "estimated_minutes": 30, "version": "1.0.0", "path": "./faang-dp-greedy-intervals.json", "tags": ["dynamic-programming", "greedy", "intervals"], "concept_tag": "dp-greedy" },
-    { "id": "faang-sql-data-modeling", "title": "SQL & Data Modeling", "category": "Databases", "difficulty": "Intermediate", "estimated_minutes": 25, "version": "1.0.0", "path": "./faang-sql-data-modeling.json", "tags": ["sql", "indexes", "normalization", "transactions"], "concept_tag": "sql-data-modeling" },
-    { "id": "faang-system-design-judgment", "title": "System Design & Interview Judgment", "category": "System Design", "difficulty": "Advanced", "estimated_minutes": 30, "version": "1.0.0", "path": "./faang-system-design-judgment.json", "tags": ["system-design", "scalability", "reliability", "communication"], "concept_tag": "system-design" }
+    {
+      "id": "faang-complexity-arrays-hashing",
+      "title": "Complexity, Arrays & Hashing",
+      "category": "Data Structures",
+      "difficulty": "Intermediate",
+      "estimated_minutes": 25,
+      "version": "1.0.1",
+      "path": "./faang-complexity-arrays-hashing.json",
+      "tags": [
+        "complexity",
+        "arrays",
+        "hash-map",
+        "prefix-sum"
+      ],
+      "concept_tag": "arrays-hashing"
+    },
+    {
+      "id": "faang-strings-two-pointers",
+      "title": "Strings, Two Pointers & Sliding Windows",
+      "category": "Algorithms",
+      "difficulty": "Intermediate",
+      "estimated_minutes": 25,
+      "version": "1.0.1",
+      "path": "./faang-strings-two-pointers.json",
+      "tags": [
+        "strings",
+        "two-pointers",
+        "sliding-window",
+        "anagrams"
+      ],
+      "concept_tag": "strings-windows"
+    },
+    {
+      "id": "faang-linked-lists-stacks-queues",
+      "title": "Linked Lists, Stacks & Queues",
+      "category": "Data Structures",
+      "difficulty": "Intermediate",
+      "estimated_minutes": 25,
+      "version": "1.0.1",
+      "path": "./faang-linked-lists-stacks-queues.json",
+      "tags": [
+        "linked-list",
+        "stack",
+        "queue",
+        "monotonic-stack"
+      ],
+      "concept_tag": "lists-stacks-queues"
+    },
+    {
+      "id": "faang-binary-search-trees-heaps",
+      "title": "Binary Search, Trees & Heaps",
+      "category": "Data Structures",
+      "difficulty": "Intermediate",
+      "estimated_minutes": 25,
+      "version": "1.0.1",
+      "path": "./faang-binary-search-trees-heaps.json",
+      "tags": [
+        "binary-search",
+        "tree",
+        "heap",
+        "trie"
+      ],
+      "concept_tag": "search-trees-heaps"
+    },
+    {
+      "id": "faang-graphs",
+      "title": "Graphs, BFS & DFS",
+      "category": "Algorithms",
+      "difficulty": "Intermediate",
+      "estimated_minutes": 25,
+      "version": "1.0.1",
+      "path": "./faang-graphs.json",
+      "tags": [
+        "graph",
+        "bfs",
+        "dfs",
+        "union-find"
+      ],
+      "concept_tag": "graphs-traversal"
+    },
+    {
+      "id": "faang-dp-greedy-intervals",
+      "title": "Dynamic Programming, Greedy & Intervals",
+      "category": "Algorithms",
+      "difficulty": "Advanced",
+      "estimated_minutes": 30,
+      "version": "1.0.1",
+      "path": "./faang-dp-greedy-intervals.json",
+      "tags": [
+        "dynamic-programming",
+        "greedy",
+        "intervals"
+      ],
+      "concept_tag": "dp-greedy"
+    },
+    {
+      "id": "faang-sql-data-modeling",
+      "title": "SQL & Data Modeling",
+      "category": "Databases",
+      "difficulty": "Intermediate",
+      "estimated_minutes": 25,
+      "version": "1.0.1",
+      "path": "./faang-sql-data-modeling.json",
+      "tags": [
+        "sql",
+        "indexes",
+        "normalization",
+        "transactions"
+      ],
+      "concept_tag": "sql-data-modeling"
+    },
+    {
+      "id": "faang-system-design-judgment",
+      "title": "System Design & Interview Judgment",
+      "category": "System Design",
+      "difficulty": "Advanced",
+      "estimated_minutes": 30,
+      "version": "1.0.1",
+      "path": "./faang-system-design-judgment.json",
+      "tags": [
+        "system-design",
+        "scalability",
+        "reliability",
+        "communication"
+      ],
+      "concept_tag": "system-design"
+    }
   ]
 }

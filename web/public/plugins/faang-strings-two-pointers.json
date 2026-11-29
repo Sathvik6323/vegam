@@ -11,7 +11,8 @@
       "sliding-window",
       "anagrams"
     ],
-    "concept_tag": "strings-windows"
+    "concept_tag": "strings-windows",
+    "version": "1.0.1"
   },
   "lesson": {
     "title": "Maintain the Invariant, Move the Pointer",
@@ -19,23 +20,23 @@
     "concepts": [
       {
         "title": "Two pointers encode a direction of proof",
-        "body": "For palindromes, compare symmetric characters and move inward. For sorted arrays, move the pointer that can improve the current measurement. The key is knowing why the discarded side can never produce a better answer.",
-        "example": "If left + right is too small, only moving left can increase the sum."
+        "body": "Two pointers reduce repeated scanning by using information from both ends or from two sorted sequences. With opposite ends, compare the outermost values and move the pointer that can safely discard a region. For a sorted array summing to target, a sum that is too small means the left element is too small to pair with anything at or to its right, so advance left; a sum that is too large means advance right inward. The proof is the invariant: every discarded pair can no longer satisfy the condition. Same-direction pointers often represent a slow writer and a fast reader, as in removing duplicates in place. Two-pointer techniques usually require sorted input, monotonic behavior, or a clear ownership rule. If the input is unsorted and order matters, sorting may cost O(n log n) and change indices; sometimes a hash map is the better O(n) trade-off.",
+        "example": "left, right = 0, len(nums) - 1\nwhile left < right:\n    total = nums[left] + nums[right]\n    if total == target: return [left, right]\n    if total < target: left += 1\n    else: right -= 1"
       },
       {
         "title": "A sliding window has expand and shrink rules",
-        "body": "Define what makes the window valid before coding. Expand the right edge to include candidates, then move the left edge only while validity is broken. Record answers at the correct point in the loop.",
-        "example": "Longest unique substring shrinks while the new character count exceeds one."
+        "body": "For substring problems, the window is the contiguous interval [left, right] whose validity you maintain. Expand right one character at a time, update a frequency map or counter, then shrink from the left until the window becomes valid again. Record the answer only after the invariant is restored. This gives O(n) time because each character is added once and removed at most once. State whether the window means 'at most', 'at least', or 'exactly' a condition. For exactly K distinct characters, use atMost(K) - atMost(K - 1), because a direct exactly-K window can shrink past valid states. Character encoding matters: ASCII arrays are fast, Unicode may need a dictionary, and case-folding should be explicit. When the window must contain a multiset rather than distinct characters, track deficits and surplus counts instead of only window length.",
+        "example": "counts = {}\nleft = 0\nfor right, ch in enumerate(s):\n    counts[ch] = counts.get(ch, 0) + 1\n    while len(counts) > k:\n        counts[s[left]] -= 1\n        if counts[s[left]] == 0: del counts[s[left]]\n        left += 1\n    best = max(best, right - left + 1)"
       },
       {
         "title": "Frequency maps make anagrams comparable",
-        "body": "Two strings are anagrams when every character count matches. A fixed-size count array is efficient for small alphabets; a hash map handles arbitrary Unicode-like symbol sets without assuming contiguous character codes.",
-        "example": "anagram_key(s) = sorted character counts, not sorted prose."
+        "body": "Anagrams have identical character multisets, so the comparison is about counts rather than positions. Build a frequency signature—an array of 26 counts for lowercase English letters, or a dictionary for arbitrary Unicode—and compare signatures. For anagram substrings, maintain the window's count vector and compare it with the target vector; a 'matches' counter can avoid scanning all 26 entries on every step. Always check length first. Normalization rules such as case, spaces, punctuation, and Unicode composition must be decided explicitly; otherwise two implementations can disagree. Sorting both strings is a simple O(n log n) alternative, but frequency maps give O(n) time and O(1) space for a fixed alphabet. A hash map alone does not make two strings anagrams if duplicate counts are ignored.",
+        "example": "def signature(s):\n    counts = [0] * 26\n    for ch in s:\n        counts[ord(ch) - ord('a')] += 1\n    return counts\n\nsignature('listen') == signature('silent')"
       },
       {
         "title": "Subsequence matching is greedy and linear",
-        "body": "Scan the target once while advancing through the pattern whenever a match appears. Taking the earliest possible match leaves the most room for later characters, so no backtracking is required.",
-        "example": "pattern ace is a subsequence of abcde because matches occur in order."
+        "body": "A subsequence preserves relative order but not contiguity. To test whether s is a subsequence of t, scan t with one pointer into s and advance the s pointer only when characters match. This is optimal: each character of t is examined once, and skipping a character can never help because it does not change the order of future matches. The same pattern checks deletion by one edit, merging sorted sequences, and matching patterns with wildcards. Do not confuse subsequence with substring; substring requires contiguity. For many repeated queries against one long text, preprocessing can help—build next-occurrence tables, an automaton, or binary-search positions per character. Edge cases include empty s, repeated characters, and case sensitivity. State the invariant as: all matched characters of s form a prefix, and t before the current index contains no better next match.",
+        "example": "i = 0\nfor ch in t:\n    if i < len(s) and s[i] == ch:\n        i += 1\nreturn i == len(s)"
       }
     ]
   },
