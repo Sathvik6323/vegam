@@ -13,7 +13,7 @@ Engine:
 cd engine
 cargo test
 cargo fmt --check
-wasm-pack build --target web --out-dir ../web/src/wasm
+wasm-pack build --target web --out-dir ../web/public/wasm
 ```
 Web:
 ```

@@ -74,3 +74,10 @@ pub fn select_daily_json(items_json: &str, date: &str, count: usize) -> String {
     let res = crate::seeded::select_daily(&items, date, count);
     serde_json::to_string(&res).unwrap_or_else(|_| "[]".into())
 }
+
+/// Adaptive review queue: parses `[{ "elo": …, "concept_tag": … }]` and returns
+/// the selected input indices as a JSON array of numbers. Parse errors yield `[]`.
+#[wasm_bindgen]
+pub fn build_review_queue_json(items_json: &str, user_elo: f64, count: usize) -> String {
+    crate::session::build_review_queue_json(items_json, user_elo, count)
+}

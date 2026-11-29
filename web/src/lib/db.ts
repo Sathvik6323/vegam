@@ -360,6 +360,107 @@ export async function setSetting(key: string, value: any): Promise<void> {
   await db.put('settings', { key, value });
 }
 
+// ---------- Session checkpoints ----------
+// Resumable in-progress session state. Persisted in the existing `settings`
+// store (no IndexedDB version bump); removed once the session completes.
+// This is local-only state: it never leaves the device except through the
+// regular backup export, which already serializes `settings`.
+
+export interface SessionCheckpointItem {
+  repo_id: string;
+  chapter_id: string;
+  exercise_id: string;
+}
+
+export interface SessionCheckpoint {
+  mode: 'chapter'|'daily'|'rush'|'review';
+  chapterKey?: string;
+  items: SessionCheckpointItem[];
+  idx: number;
+  results: any[];
+  hearts: number;
+  strikes: number;
+  score: number;
+  xpTotal: number;
+  dailyGrid: string[];
+  startedAt: number;
+  updatedAt: number;
+}
+
+const SESSION_CHECKPOINT_KEY = 'session_checkpoint';
+const CHECKPOINT_MODES: ReadonlyArray<SessionCheckpoint['mode']> = ['chapter', 'daily', 'rush', 'review'];
+
+function isNum(v: any): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
+function isCheckpointItem(v: any): v is SessionCheckpointItem {
+  return !!v && typeof v === 'object' && !Array.isArray(v)
+    && typeof v.repo_id === 'string'
+    && typeof v.chapter_id === 'string'
+    && typeof v.exercise_id === 'string';
+}
+
+/**
+ * Minimal shape validation for a stored checkpoint. Returns undefined for
+ * corrupt, legacy or partially-written values so callers can safely resume
+ * only from a checkpoint they can actually replay.
+ */
+export function normalizeSessionCheckpoint(raw: any): SessionCheckpoint | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  if (!CHECKPOINT_MODES.includes(raw.mode)) return undefined;
+
+  const items = raw.items;
+  if (!Array.isArray(items) || items.length === 0) return undefined;
+  if (!items.every(isCheckpointItem)) return undefined;
+
+  // idx indexes into items; items.length is accepted for a finished-but-not-yet
+  // -cleared snapshot.
+  if (!Number.isInteger(raw.idx) || raw.idx < 0 || raw.idx > items.length) return undefined;
+
+  if (!Array.isArray(raw.results)) return undefined;
+  if (!Array.isArray(raw.dailyGrid)) return undefined;
+  if (!raw.dailyGrid.every((g: any) => typeof g === 'string')) return undefined;
+
+  if (!isNum(raw.hearts) || !isNum(raw.strikes) || !isNum(raw.score) || !isNum(raw.xpTotal)) return undefined;
+  if (!isNum(raw.startedAt) || !isNum(raw.updatedAt)) return undefined;
+
+  const cp: SessionCheckpoint = {
+    mode: raw.mode,
+    items: items.map((i: SessionCheckpointItem) => ({
+      repo_id: i.repo_id,
+      chapter_id: i.chapter_id,
+      exercise_id: i.exercise_id,
+    })),
+    idx: raw.idx,
+    results: raw.results,
+    hearts: raw.hearts,
+    strikes: raw.strikes,
+    score: raw.score,
+    xpTotal: raw.xpTotal,
+    dailyGrid: raw.dailyGrid.slice(),
+    startedAt: raw.startedAt,
+    updatedAt: raw.updatedAt,
+  };
+  if (typeof raw.chapterKey === 'string') cp.chapterKey = raw.chapterKey;
+  return cp;
+}
+
+export async function saveSessionCheckpoint(cp: Omit<SessionCheckpoint, 'updatedAt'>): Promise<void> {
+  const rec: SessionCheckpoint = { ...cp, updatedAt: Date.now() };
+  await setSetting(SESSION_CHECKPOINT_KEY, rec);
+}
+
+export async function getSessionCheckpoint(): Promise<SessionCheckpoint | undefined> {
+  const raw = await getSetting(SESSION_CHECKPOINT_KEY);
+  return normalizeSessionCheckpoint(raw);
+}
+
+export async function clearSessionCheckpoint(): Promise<void> {
+  const db = await openDb();
+  await db.delete('settings', SESSION_CHECKPOINT_KEY);
+}
+
 // ---------- Backup (Decision 6A) ----------
 
 export async function exportBackupJson(): Promise<string> {

@@ -6,8 +6,8 @@ export async function getWasm(): Promise<any> {
   if (wasm) return wasm;
   if (loading) return loading;
   loading = (async () => {
-    const dynamicImport = new Function('p', 'return import(p)');
-    const mod: any = await dynamicImport('/wasm/vyuha_engine.js');
+    const wasmUrl = '/wasm/vyuha_engine.js';
+    const mod: any = await import(/* webpackIgnore: true */ wasmUrl);
     await mod.default('/wasm/vyuha_engine_bg.wasm');
     wasm = mod;
     return mod;

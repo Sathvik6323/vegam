@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   Heart, Zap, Swords, RotateCcw, BookOpen, ArrowRight, CircleCheck, CircleX,
@@ -10,7 +11,9 @@ import {
 import ExercisePlayer from '../components/exercises/ExercisePlayer';
 import LessonIntro from '../components/LessonIntro';
 import SessionBar from './SessionBar';
-import { listChapters, listRepos, getChapter, saveCard, getCard, cardKey, logAttempt, getSetting, setSetting } from '../lib/db';
+import { listChapters, listRepos, getChapter, saveCard, getCard, cardKey, logAttempt, getSetting, setSetting, getSessionCheckpoint, saveSessionCheckpoint, clearSessionCheckpoint } from '../lib/db';
+import type { SessionCheckpoint } from '../lib/db';
+import { buildAdaptiveQueue } from '../lib/sessionQueue';
 import { getWasm } from '../lib/wasm';
 import { updateStreak, todayStr } from '../lib/streak';
 import { refreshHearts, deductHeart } from '../lib/hearts';
@@ -68,6 +71,7 @@ export default function Session() {
   const router = useRouter();
   const mode = params.get('mode') || 'chapter';
   const chapterKey = params.get('key') || '';
+  const resume = params.get('resume') === '1';
 
   const [queue, setQueue] = useState<any[]>([]);
   const [idx, setIdx] = useState(0);
@@ -118,6 +122,37 @@ export default function Session() {
           }
         }
 
+        // Rebuild a queue from compact checkpoint refs; null if any ref is gone.
+        const reconstruct = (items: { repo_id: string; chapter_id: string; exercise_id: string }[]) => {
+          const out: any[] = [];
+          for (const it of items) {
+            const found = allExs.find((x) => x.repo_id === it.repo_id && x.chapter_id === it.chapter_id && x.exercise.id === it.exercise_id);
+            if (!found) return null;
+            out.push(found);
+          }
+          return out;
+        };
+
+        if (resume) {
+          const cp = await getSessionCheckpoint();
+          const rq = cp && cp.mode === mode ? reconstruct(cp.items) : null;
+          if (cp && rq && cp.idx < rq.length) {
+            setQueue(rq);
+            setIdx(cp.idx);
+            setResults(cp.results || []);
+            setHearts(cp.hearts);
+            setStrikes(cp.strikes);
+            setScore(cp.score);
+            setXpTotal(cp.xpTotal);
+            setDailyGrid(cp.dailyGrid || []);
+            startedAt.current = cp.startedAt || Date.now();
+            setLesson(null);
+            setPhase('playing'); // resume skips the lesson
+            return;
+          }
+          try { await clearSessionCheckpoint(); } catch {} // missing/corrupt → normal load
+        }
+
         let q: any[] = [];
         let loadedLesson: any = null;
         if (mode === 'chapter') {
@@ -133,7 +168,9 @@ export default function Session() {
             setPackProv({ author: authorsText(rp.authors, repo.author), license: rp.license, source_url: rp.source_url, repository: rp.repository });
           }
         } else if (mode === 'rush') {
-          q = [...allExs].sort((a, b) => a.exercise.elo - b.exercise.elo);
+          const count = Math.min(20, allExs.length);
+          const order = await buildAdaptiveQueue(allExs.map((x) => ({ elo: x.exercise.elo, concept_tag: x.exercise.concept_tag })), e || elo, count);
+          q = order.map((i) => allExs[i]).filter(Boolean);
         } else if (mode === 'daily') {
           const ids = allExs.map((x) => x.exercise.id);
           const chosenIds = new Set(selectDaily(ids, todayStr(), 5, (x: string) => x));
@@ -151,6 +188,8 @@ export default function Session() {
             const ex = parsed.exercises.find((e: any) => e.id === c.exercise_id);
             if (ex) q.push({ repo_id: c.repo_id, chapter_id: c.chapter_id, exercise: ex, chapter: ch });
           }
+          const order = await buildAdaptiveQueue(q.map((x) => ({ elo: x.exercise.elo, concept_tag: x.exercise.concept_tag })), e || elo, q.length);
+          q = order.map((i) => q[i]).filter(Boolean);
         }
 
         if (mode === 'rush' || mode === 'daily') {
@@ -161,6 +200,7 @@ export default function Session() {
           setHearts(modifiers.suddenDeath ? 1 : 5);
         }
 
+        try { await clearSessionCheckpoint(); } catch {} // fresh session supersedes any old checkpoint (before autosave kicks in)
         setQueue(q);
         setLesson(loadedLesson);
         setPhase(mode === 'chapter' && loadedLesson ? 'lesson' : 'playing');
@@ -170,7 +210,7 @@ export default function Session() {
         setPhase('summary');
       }
     })();
-  }, [mode, chapterKey]);
+  }, [mode, chapterKey, resume]);
 
   const current = queue[idx];
 
@@ -279,15 +319,35 @@ export default function Session() {
     return () => clearTimeout(t);
   }, [mode, phase]);
 
-  // Update streak on completion
+  // Update streak on completion, and retire the checkpoint once a session ends.
   useEffect(() => {
     if (phase !== 'summary') return;
+    clearSessionCheckpoint().catch(() => {});
     (async () => {
       const prev = await getSetting<any>('streak');
       const next = updateStreak(prev);
       await setSetting('streak', next);
     })();
   }, [phase]);
+
+  // Autosave a resumable checkpoint while actively playing (not mid-feedback).
+  useEffect(() => {
+    if (phase !== 'playing' || queue.length === 0 || feedback) return;
+    const cp: Omit<SessionCheckpoint, 'updatedAt'> = {
+      mode: mode as SessionCheckpoint['mode'],
+      chapterKey: mode === 'chapter' ? chapterKey : undefined,
+      items: queue.map((x) => ({ repo_id: x.repo_id, chapter_id: x.chapter_id, exercise_id: x.exercise.id })),
+      idx,
+      results,
+      hearts,
+      strikes,
+      score,
+      xpTotal,
+      dailyGrid,
+      startedAt: startedAt.current,
+    };
+    saveSessionCheckpoint(cp).catch(() => {});
+  }, [phase, queue, idx, feedback, results, hearts, strikes, score, xpTotal, dailyGrid, mode, chapterKey]);
 
   const toggleMute = () => {
     const next = !muted;
@@ -337,6 +397,26 @@ export default function Session() {
     const copyShare = async () => {
       try { await navigator.clipboard.writeText(shareGrid); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch {}
     };
+
+    const nextActions: Record<string, { href: string; label: string; icon: any; primary?: boolean }[]> = {
+      chapter: [
+        { href: '/', label: 'Choose next chapter', icon: BookOpen, primary: true },
+        { href: '/play?mode=daily', label: 'Daily Hunt', icon: Swords },
+      ],
+      review: [
+        { href: '/play?mode=review', label: 'Review again', icon: RotateCcw, primary: true },
+        { href: '/', label: 'Library', icon: House },
+      ],
+      rush: [
+        { href: '/play?mode=rush', label: 'Try Rush again', icon: Zap, primary: true },
+        { href: '/play?mode=daily', label: 'Daily Hunt', icon: Swords },
+      ],
+      daily: [
+        { href: '/play?mode=review', label: 'Review', icon: RotateCcw, primary: true },
+        { href: '/', label: 'Library', icon: House },
+      ],
+    };
+    const actions = nextActions[mode] || [{ href: '/', label: 'Library', icon: House, primary: true }];
 
     return (
       <SessionBar>
@@ -414,13 +494,23 @@ export default function Session() {
             </>
           )}
 
-          <motion.button
-            whileTap={reduce ? undefined : { scale: 0.97 }}
-            onClick={() => router.push('/')}
-            className="btn btn-ghost mt-8 px-5 py-2.5 text-sm"
-          >
-            <House className="h-4 w-4" aria-hidden /> Home
-          </motion.button>
+          <div className="mt-8 flex flex-wrap gap-2">
+            {actions.map((a) => {
+              const ActionIcon = a.icon;
+              return (
+                <motion.div key={a.label} whileTap={reduce ? undefined : { scale: 0.97 }}>
+                  <Link href={a.href} className={`btn px-5 py-2.5 text-sm ${a.primary ? 'btn-primary' : 'btn-ghost'}`}>
+                    <ActionIcon className="h-4 w-4" aria-hidden /> {a.label}
+                  </Link>
+                </motion.div>
+              );
+            })}
+            <motion.div whileTap={reduce ? undefined : { scale: 0.97 }}>
+              <Link href="/" className="btn btn-ghost px-5 py-2.5 text-sm">
+                <House className="h-4 w-4" aria-hidden /> Home
+              </Link>
+            </motion.div>
+          </div>
         </motion.div>
       </div>
       </SessionBar>

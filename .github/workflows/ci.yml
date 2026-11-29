@@ -13,7 +13,7 @@ jobs:
         working-directory: engine
         run: |
           cargo install wasm-pack
-          wasm-pack build --target web --out-dir ../web/src/wasm
+          wasm-pack build --target web --out-dir ../web/public/wasm
   web:
     runs-on: ubuntu-latest
     steps:

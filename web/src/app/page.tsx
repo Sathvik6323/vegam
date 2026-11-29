@@ -2,11 +2,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'motion/react';
-import { Search, Swords, Zap, RotateCcw, ArrowRight, Layers } from 'lucide-react';
+import { Search, Swords, Zap, RotateCcw, ArrowRight, Layers, Play, X } from 'lucide-react';
 import AppHeader from '../components/AppHeader';
 import CourseCover from '../components/CourseCover';
-import { seedBundledRepo, listRepos, listChapters, getDueCards } from '../lib/db';
-import type { RepoRecord, ChapterRecord, CardRecord } from '../lib/db';
+import { seedBundledRepo, listRepos, listChapters, getDueCards, getSessionCheckpoint, clearSessionCheckpoint } from '../lib/db';
+import type { RepoRecord, ChapterRecord, CardRecord, SessionCheckpoint } from '../lib/db';
 
 function isDue(card: CardRecord, nowDays: number): boolean {
   const f = card?.fsrs;
@@ -35,6 +35,7 @@ export default function Library() {
   const [dueCount, setDueCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
+  const [checkpoint, setCheckpoint] = useState<SessionCheckpoint | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -57,6 +58,8 @@ export default function Library() {
         }
         setStats(next);
         setDueCount(cards.filter((c) => isDue(c, nowDays)).length);
+        const cp = await getSessionCheckpoint();
+        setCheckpoint(cp || null);
       } finally {
         setLoading(false);
       }
@@ -90,6 +93,15 @@ export default function Library() {
     { href: '/play?mode=review', icon: RotateCcw, label: 'Review', tone: 'text-azure', badge: dueCount },
   ];
 
+  const discardCheckpoint = async () => {
+    try { await clearSessionCheckpoint(); } catch {}
+    setCheckpoint(null);
+  };
+  const resumeModeLabel: Record<string, string> = { chapter: 'chapter', daily: 'Daily Hunt', rush: 'Puzzle Rush', review: 'Review' };
+  const resumeHref = checkpoint
+    ? `/play?resume=1&mode=${checkpoint.mode}${checkpoint.mode === 'chapter' && checkpoint.chapterKey ? `&key=${encodeURIComponent(checkpoint.chapterKey)}` : ''}`
+    : '/';
+
   return (
     <div className="flex min-h-screen flex-col">
       <AppHeader />
@@ -100,6 +112,32 @@ export default function Library() {
           <p className="eyebrow mb-2">Your library</p>
           <h1 className="display text-2xl font-bold leading-tight text-fg sm:text-4xl">What will you learn today?</h1>
         </motion.div>
+
+        {/* Resume saved session */}
+        {checkpoint && (
+          <motion.div
+            initial={{ opacity: 0, y: reduce ? 0 : 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: 'easeOut' }}
+            className="panel mt-6 flex flex-wrap items-center gap-3 border-l-4 border-l-accent p-4"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-ink2 text-accent">
+              <Play className="h-4 w-4" aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="display text-sm font-semibold text-fg">Resume {resumeModeLabel[checkpoint.mode] || 'session'}</div>
+              <div className="text-xs text-faint">Question {checkpoint.idx + 1} of {checkpoint.items.length}</div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Link href={resumeHref} className="btn btn-primary px-4 py-2 text-sm">
+                Resume <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+              <motion.button whileTap={reduce ? undefined : { scale: 0.96 }} onClick={discardCheckpoint} className="btn btn-ghost px-3 py-2 text-sm" aria-label="Discard saved session">
+                <X className="h-4 w-4" aria-hidden /> Discard
+              </motion.button>
+            </div>
+          </motion.div>
+        )}
 
         {/* Quick modes */}
         <motion.div initial={{ opacity: 0, y: reduce ? 0 : 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.06, ease: 'easeOut' }} className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">

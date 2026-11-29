@@ -11,6 +11,8 @@ The goal is simple: make deliberate engineering practice feel as focused and rew
 - **Five exercise patterns** — ordering code, spotting bugs, predicting output, filling blanks, and reasoning about architecture trade-offs.
 - **Four practice modes** — Chapter, Daily Bug Hunt, Puzzle Rush, and FSRS Review.
 - **Adaptive progression** — per-answer Elo, simplified FSRS scheduling, XP, streaks, and regenerating hearts.
+- **Adaptive Review and Rush** — warm-up, stretch, and strong-finish queue ordering with concept interleaving.
+- **Resume sessions** — local checkpoints let learners continue an interrupted chapter, Daily Hunt, Rush, or Review.
 - **Community cartridges** — install or update courses from a public `index.json` URL.
 - **Visible provenance** — pack, chapter, and exercise credits can include authors, source links, and licenses, surfaced in the Library, lessons, feedback, and Repos.
 - **Local-first data** — installed chapters, progress, attempts, settings, and daily state live in IndexedDB.
@@ -81,7 +83,8 @@ Every lesson and play surface includes a persistent **Home** control and the the
 - hearts or timer state where applicable;
 - syntax-hiding and sound controls;
 - answer feedback with XP and explanations;
-- a final session summary.
+- automatic local checkpoints and a **Resume session** card in the Library;
+- mode-specific next actions in the final summary.
 
 ## Practice modes
 
@@ -89,8 +92,8 @@ Every lesson and play surface includes a persistent **Home** control and the the
 |---|---|
 | **Chapter** | Sequential practice for one chapter, preceded by its lesson. Hearts apply, and missed exercises return later in the queue. |
 | **Daily Bug Hunt** | Five exercises selected deterministically from the current date. No hearts. |
-| **Puzzle Rush** | Three-minute global timer with a difficulty-sorted queue. The session ends when time expires or three mistakes are made. |
-| **Review** | Exercises whose FSRS cards are due. Intended for long-term retention. |
+| **Puzzle Rush** | Three-minute global timer with an adaptive warm-up/stretch/strong-finish queue. The session ends when time expires or three mistakes are made. |
+| **Review** | Due FSRS exercises ordered adaptively for confidence, challenge, and a strong finish. Intended for long-term retention. |
 
 Optional modifiers can hide syntax, reduce available hearts, or make countdowns stricter. They are stored locally with the rest of the learner’s settings.
 
@@ -352,7 +355,7 @@ The commands below are written for PowerShell.
 Set-Location engine
 cargo fmt --check
 cargo test
-wasm-pack build --target web --out-dir ../web/src/wasm
+wasm-pack build --target web --out-dir ../web/public/wasm
 Set-Location ..
 ```
 
@@ -462,7 +465,7 @@ Vyuha treats third-party course content as untrusted input.
 - Text and code lengths, item counts, languages, and answer indexes are bounded.
 - Prototype-pollution keys are removed from imported objects.
 - Plugin strings are rendered as text, never injected as HTML.
-- Production CSP disallows arbitrary plugin scripts and inline execution.
+- Production CSP restricts scripts to same-origin sources plus the inline bootstrap required by Next.js; plugin strings remain escaped and cannot execute.
 - Course packs cannot add secrets, network side effects, or application code.
 
 The Rust/WASM core is the trust boundary for learning logic. The web layer may provide a fallback for scheduling math, but validation remains mandatory during install and import.
